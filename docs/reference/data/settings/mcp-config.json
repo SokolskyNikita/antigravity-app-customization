@@ -1,0 +1,327 @@
+{
+ "path": "~/.gemini/config/mcp_config.json",
+ "about": "MCP servers, app and CLI.",
+ "notes": [],
+ "keys": {
+  "$schema": {
+   "type": "string",
+   "applies_to": "both",
+   "documented": "no",
+   "current": "unset",
+   "practical_value": "none",
+   "reason": "Editor autocomplete only.",
+   "effect": "Ignored editor hint; the top-level reader accepts it next to mcpServers.",
+   "evidence": "code; published schema.",
+   "confidence": "code"
+  },
+  "mcpServers": {
+   "type": "object (map server name -> server entry)",
+   "default": "Absent: no MCP servers from this file",
+   "applies_to": "both",
+   "documented": "mcp.md",
+   "current": "{\"search-scrape\": {...}}",
+   "practical_value": "high",
+   "reason": "It decides which external tools the agent has.",
+   "effect": "Defines MCP servers; the key is the server name used in mcp(server/tool) grants and tool names.",
+   "evidence": "server code; docs.",
+   "confidence": "code",
+   "keys": {
+    "<name>": {
+     "keys": {
+      "args": {
+       "type": "string[]",
+       "default": "[]",
+       "applies_to": "both",
+       "documented": "mcp.md",
+       "current": "search-scrape: [\"relay\"]",
+       "practical_value": "mid",
+       "reason": "Every stdio server definition needs it, and adding servers changes the tool list, but there is nothing to tune beyond the server's own arguments.",
+       "effect": "Arguments for command.",
+       "evidence": "server code.",
+       "confidence": "code"
+      },
+      "authProviderType": {
+       "type": "string",
+       "values": "google_credentials",
+       "default": "Unset: no built-in auth",
+       "applies_to": "both",
+       "documented": "mcp.md",
+       "current": "unset",
+       "practical_value": "none",
+       "reason": "It only applies to Google ADC-authenticated servers such as the Developer Knowledge server, which this user does not use.",
+       "effect": "Attaches Google Application Default Credentials to a remote server.",
+       "evidence": "server code; docs.",
+       "confidence": "code"
+      },
+      "command": {
+       "type": "string",
+       "default": "Required for stdio",
+       "applies_to": "both",
+       "documented": "mcp.md",
+       "current": "search-scrape: \"/opt/homebrew/bin/search-scrape-mcp\"",
+       "practical_value": "mid",
+       "reason": "A local MCP server needs it to exist, and each server adds tools to the list; set once per server, nothing to tune.",
+       "effect": "Executable launched as a stdio MCP server.",
+       "evidence": "server code; docs.",
+       "confidence": "code"
+      },
+      "cwd": {
+       "type": "string (path)",
+       "default": "Unset: default working directory (plugin servers: plugin directory)",
+       "applies_to": "both",
+       "documented": "mcp.md (live table)",
+       "current": "unset",
+       "practical_value": "none",
+       "reason": "Only rare servers that read relative files need it, and none of this user's servers do.",
+       "effect": "Working directory of the stdio process; gets no variable substitution.",
+       "evidence": "server code.",
+       "confidence": "code"
+      },
+      "disabled": {
+       "type": "bool",
+       "values": "true | false",
+       "default": "false",
+       "applies_to": "both",
+       "documented": "mcp.md",
+       "current": "search-scrape: false",
+       "practical_value": "high",
+       "reason": "Cheap way to drop a server's tools and its prompt listing without deleting config.",
+       "effect": "Keeps the entry but does not connect the server, so none of its tools reach the agent. The app's Disable action writes it.",
+       "evidence": "server code; docs.",
+       "confidence": "code"
+      },
+      "disabledTools": {
+       "type": "string[]",
+       "values": "tool names",
+       "default": "[]",
+       "applies_to": "both",
+       "documented": "mcp.md",
+       "current": "unset",
+       "practical_value": "high",
+       "reason": "Directly controls which MCP tools the agent sees.",
+       "effect": "Denylist: these tools are withheld. The app's per-tool toggle edits this list.",
+       "evidence": "server code; interface code.",
+       "confidence": "code"
+      },
+      "enabledTools": {
+       "type": "string[]",
+       "values": "tool names",
+       "default": "Unset or empty: all tools",
+       "applies_to": "both",
+       "documented": "mcp.md",
+       "current": "unset",
+       "practical_value": "high",
+       "reason": "Directly controls which MCP tools the agent sees and lists in the prompt.",
+       "effect": "Allowlist: only these tools of the server are exposed to the agent.",
+       "evidence": "server code; docs.",
+       "confidence": "code"
+      },
+      "env": {
+       "type": "object (string -> string)",
+       "default": "{} (server inherits the app environment)",
+       "applies_to": "both",
+       "documented": "mcp.md",
+       "current": "unset",
+       "practical_value": "mid",
+       "reason": "It is a common way to pass tokens or flags to a stdio server, but this user only needs it when adding such a server.",
+       "effect": "Extra environment variables for the stdio process.",
+       "evidence": "server code.",
+       "confidence": "code"
+      },
+      "headers": {
+       "type": "object (string -> string)",
+       "default": "{}",
+       "applies_to": "both",
+       "documented": "mcp.md",
+       "current": "unset",
+       "practical_value": "mid",
+       "reason": "Remote servers that use API keys or bearer tokens need it, which is situational for this user.",
+       "effect": "HTTP headers sent to a remote server (API keys, bearer tokens).",
+       "evidence": "server code.",
+       "confidence": "code"
+      },
+      "oauth": {
+       "type": "object {clientId, clientSecret}",
+       "default": "Unset: CIMD, then dynamic client registration",
+       "applies_to": "both",
+       "documented": "mcp.md",
+       "current": "unset",
+       "practical_value": "none",
+       "reason": "Only for remote MCP servers that support neither CIMD nor dynamic registration; local servers and most remote ones never need a manual OAuth client.",
+       "effect": "Manual OAuth client for remote servers that support neither CIMD nor DCR.",
+       "evidence": "server code.",
+       "confidence": "code",
+       "keys": {
+        "clientId": {
+         "type": "string",
+         "applies_to": "both",
+         "documented": "mcp.md",
+         "current": "unset",
+         "practical_value": "none",
+         "reason": "Part of the manual OAuth client, which this user has no remote server to use with.",
+         "effect": "OAuth client id.",
+         "evidence": "server code.",
+         "confidence": "code"
+        },
+        "clientSecret": {
+         "type": "string",
+         "default": "Optional",
+         "applies_to": "both",
+         "documented": "mcp.md",
+         "current": "unset",
+         "practical_value": "none",
+         "reason": "Part of the manual OAuth client, which this user has no remote server to use with.",
+         "effect": "OAuth client secret.",
+         "evidence": "server code.",
+         "confidence": "code"
+        }
+       }
+      },
+      "serverUrl": {
+       "type": "string (URL)",
+       "default": "Required for remote unless url is set",
+       "applies_to": "both",
+       "documented": "mcp.md",
+       "current": "unset",
+       "practical_value": "mid",
+       "reason": "Required only when adding a remote Streamable HTTP server, which is a real but situational need.",
+       "effect": "Streamable HTTP URL of a remote server. Legacy SSE is not supported.",
+       "evidence": "server code; docs.",
+       "confidence": "code"
+      },
+      "timeoutSeconds": {
+       "type": "int",
+       "values": "positive seconds; negative turns limits off; 0 keeps defaults",
+       "default": "180 s per tool call, 300 s to connect",
+       "applies_to": "both",
+       "documented": "mcp.md \"MCP server timeouts\"",
+       "current": "unset",
+       "practical_value": "mid",
+       "reason": "Matters only for an MCP server whose calls can run past the 180 s default (for example long scrapes or builds); set it per server when that happens.",
+       "effect": "Replaces both the connect/list timeout and the per-call timeout for that server.",
+       "evidence": "server code; docs.",
+       "confidence": "code"
+      },
+      "tools": {
+       "type": "object (map tool name -> {eager, background})",
+       "default": "Unset: every enabled tool lazy, foreground",
+       "applies_to": "both",
+       "documented": "mcp.md \"Tool loading: lazy vs. eager\"",
+       "current": "unset",
+       "practical_value": "mid",
+       "reason": "Container for eager and background; its value comes from those child keys.",
+       "effect": "Per-tool loading and execution settings.",
+       "evidence": "server code.",
+       "confidence": "code",
+       "keys": {
+        "<tool>": {
+         "keys": {
+          "background": {
+           "type": "string enum",
+           "values": "off | always",
+           "default": "Unset: foreground",
+           "applies_to": "both",
+           "documented": "mcp.md",
+           "current": "unset",
+           "practical_value": "mid",
+           "reason": "Lets slow scrapes run as background tasks, which helps in some cases but is not needed by default.",
+           "effect": "\"always\" runs every call of that tool as a background task; \"off\" forces foreground. Other values fail with \"unknown background_mode\".",
+           "evidence": "server code.",
+           "confidence": "code"
+          },
+          "eager": {
+           "type": "bool",
+           "values": "true | false",
+           "default": "false (lazy: schema on disk, called through call_mcp_tool)",
+           "applies_to": "both",
+           "documented": "mcp.md",
+           "current": "unset",
+           "practical_value": "high",
+           "reason": "Per MCP tool, choose between two ways the model sees it: lazy (the default; only a short entry, and the model reads the schema from a file and calls it through call_mcp_tool) or eager (the full schema is sent as its own native tool on every model call, so the model calls it directly with the right parameter names, at a fixed token cost per tool per call). Worth turning on for a tool used in most conversations; measured live at about 400 to 600 tokens per tool.",
+           "effect": "Registers the tool's full schema as a native tool mcp_<server>_<tool> on every turn instead of the lazy file-plus-call_mcp_tool path. Live: with eager on all four search-scrape tools, the CLI listed them as native tools (mcp_search-scrape_search) and the model used the declared parameter name on the first try; the first call rose from 11.7K to 13.3K tokens. In the app the Tools group was 9.8K with them eager and 7.4K without.",
+           "evidence": "server code; docs.",
+           "confidence": "live"
+          }
+         }
+        }
+       }
+      },
+      "url": {
+       "type": "string (URL)",
+       "default": "Alias of serverUrl",
+       "applies_to": "both",
+       "documented": "mcp.md, mcp_servers.md",
+       "current": "unset",
+       "practical_value": "none",
+       "reason": "Plain alias of serverUrl, so there is no reason to set it separately.",
+       "effect": "Same as serverUrl.",
+       "evidence": "server code.",
+       "confidence": "code"
+      },
+      "variables": {
+       "type": "array of {name, title, description, link}",
+       "default": "Unset: no ${X} substitution",
+       "applies_to": "both",
+       "documented": "no (described only in the built-in migrate-agent-settings skill)",
+       "current": "unset",
+       "practical_value": "none",
+       "reason": "Meant for plugin mcp_config files; a global server can use env or literal values instead.",
+       "effect": "Declares ${X} placeholders a plugin server needs; the plugin page shows a form and the values go to config.json plugins.<plugin>.mcp.<server>.variables.",
+       "evidence": "server code.",
+       "confidence": "code",
+       "items": {
+        "keys": {
+         "description": {
+          "type": "string",
+          "applies_to": "both",
+          "documented": "no",
+          "current": "unset",
+          "practical_value": "none",
+          "reason": "See variables.",
+          "effect": "Help text on the setup form.",
+          "evidence": "server code.",
+          "confidence": "code"
+         },
+         "link": {
+          "type": "string (URL)",
+          "applies_to": "both",
+          "documented": "no",
+          "current": "unset",
+          "practical_value": "none",
+          "reason": "See variables.",
+          "effect": "Link shown on the setup form (for example where to get a token).",
+          "evidence": "server code.",
+          "confidence": "code"
+         },
+         "name": {
+          "type": "string",
+          "default": "Required",
+          "applies_to": "both",
+          "documented": "no",
+          "current": "unset",
+          "practical_value": "none",
+          "reason": "See variables.",
+          "effect": "Placeholder name X in ${X}.",
+          "evidence": "server code.",
+          "confidence": "code"
+         },
+         "title": {
+          "type": "string",
+          "applies_to": "both",
+          "documented": "no",
+          "current": "unset",
+          "practical_value": "none",
+          "reason": "See variables.",
+          "effect": "Label on the plugin setup form.",
+          "evidence": "server code.",
+          "confidence": "code"
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+ }
+}

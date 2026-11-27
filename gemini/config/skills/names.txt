@@ -1,0 +1,8 @@
+mcp-app-development
+migrate-agent-settings
+migrate-workflows
+permissioned-github
+swarm_monitor
+swarm_narrator
+swarm_pane
+ui-plugin-navigation

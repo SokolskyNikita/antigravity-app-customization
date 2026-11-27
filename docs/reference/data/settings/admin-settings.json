@@ -1,0 +1,793 @@
+{
+ "about": "Every admin_settings.json key and AGY_LLM_GATEWAY_* variable in Antigravity 2.36.0, read from the code on 2026-11-27. Object keys nest under \"keys\", list-item fields under \"items\". practical_value rates usefulness for a personal account on one Mac. See ADMIN_SETTINGS.md.",
+ "admin_settings.json": {
+  "caCertPath": {
+   "type": "string",
+   "practical_value": "none",
+   "reason": "Only needed behind a TLS-intercepting proxy, which this Mac does not use, and a CA trusted in the macOS keychain should already be accepted by Go's system pool.",
+   "effect": "Path to a PEM file whose certificates are added to the system root pool. The server uses that pool for the process-wide default HTTP transport and for the gateway client.",
+   "validation": "Not validated. A bad file only logs \"failed to read CA certificate file %q: %w\" or \"failed to parse any valid PEM certificates from %q\", wrapped in \"Failed to configure default transport from admin settings: %v\", and startup continues.",
+   "default": "Empty: falls back to AGY_LLM_GATEWAY_CA_CERT, then SSL_CERT_FILE; if all are empty and no proxy is set, the default transport is left unchanged.",
+   "side_effects": "Applies to every outbound request that uses the default HTTP transport, not only the gateway. Not a policy section: only the five ...Controls sections and authControls count, so this key alone should not make admin controls applicable or turn Auto mode off (from the code, not tested live). Settings are layered from ~/.gemini/config/config.json, then the environment, then admin_settings.json, with later sources winning; so this key also works from config.json.",
+   "confidence": "code",
+   "evidence": "server code.",
+   "json_tag": "json:\"caCertPath,omitempty\""
+  },
+  "proxy": {
+   "type": "object",
+   "practical_value": "none",
+   "reason": "This setup needs no proxy, and the project's rules rule out proxying the app's model traffic, so the section has no practical use here.",
+   "effect": "Section with one field, address. Its only reader is the HTTP transport setup, which builds a transport with a fixed proxy.",
+   "validation": "Validated whenever address is non-empty after trimming (see proxy.address).",
+   "default": "Omitted: no fixed proxy; the cloned Go transport keeps its usual HTTP(S)_PROXY environment lookup.",
+   "side_effects": "Its presence also keeps read_url_content alive when gateway.enabled and gateway.routeWebFetch are true. Not a policy section: only the five ...Controls sections and authControls count, so this key alone should not make admin controls applicable or turn Auto mode off (from the code, not tested live). Settings are layered from ~/.gemini/config/config.json, then the environment, then admin_settings.json, with later sources winning; so this key also works from config.json.",
+   "confidence": "code",
+   "evidence": "server code.",
+   "json_tag": "json:\"proxy,omitempty\"",
+   "keys": {
+    "address": {
+     "type": "string",
+     "practical_value": "none",
+     "reason": "It routes all server traffic, model calls included, through a proxy, which this user neither needs nor should do under the project's rules.",
+     "effect": "Proxy URL used for the process-wide default HTTP transport and for the gateway client's transport.",
+     "validation": "Scheme must be http, https or socks5: \"proxy address %q has unsupported scheme %q; must be http, https, or socks5\"; also \"proxy address %q is missing a hostname\" and \"proxy address %q is invalid: %w\". A validation error makes the whole settings file invalid.",
+     "default": "Empty: falls back to AGY_LLM_GATEWAY_PROXY_URL; if that is empty too, no fixed proxy is set.",
+     "side_effects": "Applies to all requests on the default HTTP transport, including Google sign-in and model calls if they use it. Setting it stops routeWebFetch from disabling read_url_content.",
+     "confidence": "code",
+     "evidence": "server code.",
+     "json_tag": "json:\"address,omitempty\""
+    }
+   }
+  },
+  "gateway": {
+   "type": "object",
+   "practical_value": "none",
+   "reason": "Gateway mode needs your own model API keys (for example a Gemini API key), which is out of scope for this setup. From the code, it replaces Google sign-in rather than using it, so it helps only with a paid model API (for example a Gemini API key or a local model server), and the full app in that mode is untested.",
+   "effect": "Replaces Google's model backend with your own LLM gateway. When gateway.enabled is true, the gateway replaces Google sign-in, and model requests go to the gateway URL in Gemini API or OpenAI format; the model list comes from models.list, a remote listSource, the gateway's /models path, or a built-in default (gemini-3.1-pro-preview).",
+   "validation": "wireProtocol is checked even when disabled; url and the client certificate are checked only when enabled is true.",
+   "default": "Omitted or enabled false: Google sign-in and Google model backend as usual; only wireProtocol is validated.",
+   "side_effects": "In gateway mode no Google sign-in is needed, and the account's Google models are not used. The section can come from config.json or AGY_LLM_GATEWAY_* variables. Not a policy section: only the five ...Controls sections and authControls count, so this key alone should not make admin controls applicable or turn Auto mode off (from the code, not tested live).",
+   "confidence": "code",
+   "evidence": "server code.",
+   "json_tag": "json:\"gateway,omitempty\"",
+   "keys": {
+    "enabled": {
+     "type": "bool",
+     "practical_value": "none",
+     "reason": "Gateway mode needs your own model API keys (for example a Gemini API key), which is out of scope for this setup. Same as the gateway section: it swaps the Google account for a model API they would have to supply.",
+     "effect": "Master switch (a *bool). True selects the gateway auth provider and model client and turns on URL and client certificate validation.",
+     "validation": "If true, url must be non-empty: \"gateway is enabled but URL is empty\".",
+     "default": "Omitted means false. Setting AGY_LLM_GATEWAY_URL sets it to true.",
+     "side_effects": "Turns off the Google sign-in path and Google model backend (see gateway). Needed for routeWebFetch to have any effect.",
+     "confidence": "code",
+     "evidence": "server code.",
+     "json_tag": "json:\"enabled,omitempty\""
+    },
+    "url": {
+     "type": "string",
+     "practical_value": "none",
+     "reason": "Gateway mode needs your own model API keys (for example a Gemini API key), which is out of scope for this setup. Only matters in gateway mode, whose value here is not settled.",
+     "effect": "Gateway base URL. A trailing '/' and a '/v1beta' suffix are trimmed; requests then go to '%s/v1beta/models/%s:generateContent' or ':streamGenerateContent?alt=sse' (genai) or '/v1/chat/completions' (openai), and model discovery to '/v1beta/models?pageSize=1000' or '/v1/models'.",
+     "validation": "Checked only when enabled is true: \"gateway URL %q has unsupported scheme %q; must be http or https\", \"gateway URL %q uses plain http to a non-loopback host; use https (http is only allowed for localhost, 127.0.0.0/8, or ::1)\", \"gateway URL %q is missing a hostname (e.g. http://localhost:4000 or https://gateway.corp)\", \"gateway URL %q is invalid: %w\".",
+     "default": "Empty; with enabled true that is an error. AGY_LLM_GATEWAY_URL fills it and also sets enabled.",
+     "side_effects": "Its host and port also decide where apiKey, customHeaders and the client certificate are sent.",
+     "confidence": "code",
+     "evidence": "server code.",
+     "json_tag": "json:\"url,omitempty\""
+    },
+    "wireProtocol": {
+     "type": "string",
+     "practical_value": "none",
+     "reason": "Gateway mode needs your own model API keys (for example a Gemini API key), which is out of scope for this setup. Only matters in gateway mode.",
+     "effect": "Request format for the gateway: 'openai' converts requests to OpenAI chat completions (or Responses); anything else uses Gemini API generateContent paths.",
+     "validation": "Exact, case-sensitive: \"gateway wireProtocol %q is unsupported; must be %q or %q\" with 'genai' and 'openai'. Checked even when enabled is false.",
+     "default": "Empty: requests use the Gemini format; model discovery tries the Gemini path first and then the OpenAI path ('gateway discovery returned no valid model entries in Vertex AI or OpenAI formats').",
+     "confidence": "code",
+     "evidence": "server code.",
+     "json_tag": "json:\"wireProtocol,omitempty\""
+    },
+    "apiKey": {
+     "type": "string",
+     "practical_value": "none",
+     "reason": "Gateway mode needs your own model API keys (for example a Gemini API key), which is out of scope for this setup. Only matters in gateway mode; a Gemini API key would need an x-goog-api-key custom header rather than a Bearer token.",
+     "effect": "Credential sent to the gateway as 'Authorization: Bearer <apiKey>', attached only to requests whose host and port match the gateway URL.",
+     "validation": "None. If customHeaders also has an Authorization header, the header wins: \"[Admin Control] Gateway settings from %s set both apiKey and an Authorization header; using the Authorization header\".",
+     "default": "Empty: no Authorization header unless customHeaders sets one.",
+     "side_effects": "When several sources set a credential, the higher tier wins: \"[Admin Control] Gateway credential from %s takes precedence over a lower-tier credential\".",
+     "confidence": "code",
+     "evidence": "server code.",
+     "json_tag": "json:\"apiKey,omitempty\""
+    },
+    "customHeaders": {
+     "type": "map of string to string",
+     "practical_value": "none",
+     "reason": "Gateway mode needs your own model API keys (for example a Gemini API key), which is out of scope for this setup. Only matters in gateway mode.",
+     "effect": "Extra headers sent on gateway requests only (scoped to the gateway host). Reserved names are dropped and names that differ only in case are merged.",
+     "validation": "Reserved headers are ignored with \"[Admin Control] Ignoring reserved gateway header %q from %s\"; the reserved list in the package init holds Connection, Content-Length, Content-Type, Host, Transfer-Encoding and User-Agent. Case clashes log \"Gateway headers %q and %q from %s differ only in case; using %q\".",
+     "default": "None.",
+     "side_effects": "An Authorization entry overrides apiKey.",
+     "confidence": "code",
+     "evidence": "server code.",
+     "json_tag": "json:\"customHeaders,omitempty\""
+    },
+    "routeWebFetch": {
+     "type": "bool",
+     "practical_value": "none",
+     "reason": "Gateway mode needs your own model API keys (for example a Gemini API key), which is out of scope for this setup. It does remove a tool, but only in gateway mode, so it is worth something only if they adopt the gateway.",
+     "effect": "Not a router: when gateway.enabled and routeWebFetch are both true and proxy.address is empty, the server force-disables read_url_content and removes it from the tool list.",
+     "default": "Omitted means false: read_url_content is untouched.",
+     "side_effects": "Removes the read_url_content tool even with no policy section, because this runs before admin controls are fetched. With a proxy set, the tool stays and its traffic presumably goes through the proxied default transport (inferred).",
+     "confidence": "code",
+     "evidence": "server code.",
+     "json_tag": "json:\"routeWebFetch,omitempty\""
+    },
+    "clientCertPath": {
+     "type": "string",
+     "practical_value": "none",
+     "reason": "Only for an enterprise gateway that demands mutual TLS.",
+     "effect": "Client certificate for mutual TLS to the gateway. The certificate is offered only to the gateway host.",
+     "validation": "Only when enabled is true, the files are read: \"gateway clientCertPath (%q) and clientKeyPath (%q) must be set together\" and \"failed to load gateway client certificate %q with key %q: %w\". Either error invalidates the settings.",
+     "default": "Empty: no client certificate.",
+     "side_effects": "A missing or unreadable file makes the settings invalid, which blocks sign-in until fixed.",
+     "confidence": "code",
+     "evidence": "code.",
+     "json_tag": "json:\"clientCertPath,omitempty\""
+    },
+    "clientKeyPath": {
+     "type": "string",
+     "practical_value": "none",
+     "reason": "Only for an enterprise gateway that demands mutual TLS.",
+     "effect": "Private key paired with clientCertPath for mutual TLS to the gateway.",
+     "validation": "Must be set together with clientCertPath and load as a valid pair (same messages as clientCertPath), checked only when enabled is true.",
+     "default": "Empty: no client certificate.",
+     "side_effects": "Same lock-out risk as clientCertPath if the file is wrong.",
+     "confidence": "code",
+     "evidence": "server code.",
+     "json_tag": "json:\"clientKeyPath,omitempty\""
+    }
+   }
+  },
+  "models": {
+   "type": "object",
+   "practical_value": "none",
+   "reason": "Gateway mode needs your own model API keys (for example a Gemini API key), which is out of scope for this setup. It only works together with gateway.enabled, so its value depends on whether a gateway can be used with this personal login, which this code does not settle.",
+   "effect": "Model catalog for gateway mode. Models are resolved in four tiers: Tier 1 inline models.list, Tier 2 remote catalog at listSource, Tier 3 discovery from the gateway's /models path, Tier 4 a built-in default catalog (default gemini-3.1-pro-preview); the configured tiers are then applied. With the gateway off the normal Google model list is used and this section is ignored.",
+   "validation": "Only check: \"models.list[%d] has an empty modelId\". Loading then strips a \"models/\" prefix from ids and adds tier ids to the list.",
+   "default": "Omitted: Tier 1 and 2 are skipped; gateway discovery is used, then the built-in catalog.",
+   "side_effects": "Not a policy section: only agentControls, browserControls, mcpControls, featureControls, pluginControls and authControls count, so a models-only file should not mark the machine managed or turn off Auto mode (from the code, not tested live). Models are merged from all three sources (user settings, environment, admin_settings.json), so the section can also come from ~/.gemini/config/config.json.",
+   "confidence": "code",
+   "evidence": "server code.",
+   "json_tag": "json:\"models,omitempty\"",
+   "keys": {
+    "list": {
+     "type": "list of object",
+     "practical_value": "none",
+     "reason": "Gateway mode needs your own model API keys (for example a Gemini API key), which is out of scope for this setup. Lets them pick exactly which models appear, but only in gateway mode, whose use with a consumer login is unsettled.",
+     "effect": "Tier 1 catalog: when the list is non-empty it gets family defaults and becomes the model picker response, with groups \"Recommended\" and \"Enterprise Models\".",
+     "validation": "Every entry needs a modelId (\"models.list[%d] has an empty modelId\"). Build errors fall back to Tier 2: \"cannot build model catalog from empty model entries list\", \"cannot build model catalog with zero valid model IDs\". Too many custom ids are dropped: \"[ModelConfig] %d custom gateway model(s) exceeded the maximum placeholder limit (%d); skipped to prevent Model enum collision\".",
+     "default": "Empty: Tier 2 (listSource) or gateway discovery is used.",
+     "side_effects": "Image models are filtered out. Ids get internal placeholder values derived from a hash of the id.",
+     "confidence": "code",
+     "evidence": "server code.",
+     "json_tag": "json:\"list,omitempty\"",
+     "items": {
+      "keys": {
+       "modelId": {
+        "type": "string",
+        "practical_value": "none",
+        "reason": "Gateway mode needs your own model API keys (for example a Gemini API key), which is out of scope for this setup. Needed for any inline list, which only matters in gateway mode.",
+        "effect": "Model id sent to the gateway and used as the picker key. A leading \"models/\" is stripped; ids are trimmed.",
+        "validation": "Required in each entry: \"models.list[%d] has an empty modelId\".",
+        "side_effects": "The id also picks family defaults: ids starting with gemini, claude, gpt, o1, o3 or o4 get known limits; others get a warning \"[ModelConfig] %q is not a recognized model family, so its output is capped at %d tokens\".",
+        "confidence": "code",
+        "evidence": "code.",
+        "json_tag": "json:\"modelId\""
+       },
+       "displayName": {
+        "type": "string",
+        "practical_value": "none",
+        "reason": "Cosmetic, and only in gateway mode.",
+        "effect": "Label shown in the model picker (trimmed).",
+        "default": "Falls back to the model id (UI: displayName||id).",
+        "confidence": "code",
+        "evidence": "server code; interface code.",
+        "json_tag": "json:\"displayName,omitempty\""
+       },
+       "description": {
+        "type": "string",
+        "practical_value": "none",
+        "reason": "Cosmetic, and only in gateway mode.",
+        "effect": "Description text for the model in the picker (trimmed).",
+        "default": "Empty.",
+        "confidence": "code",
+        "evidence": "server code.",
+        "json_tag": "json:\"description,omitempty\""
+       },
+       "provider": {
+        "type": "string",
+        "practical_value": "none",
+        "reason": "Bookkeeping for gateway models; no effect without a gateway.",
+        "effect": "Provider of the model; lower-cased and mapped through a lookup table. The accepted names were not read.",
+        "validation": "Unknown names are not rejected; a missed map lookup leaves the provider unset (inferred).",
+        "default": "Unset; behaviour is derived from the gateway wire protocol (\"openai\" or \"gemini\") instead.",
+        "confidence": "code",
+        "evidence": "server code.",
+        "json_tag": "json:\"provider,omitempty\""
+       },
+       "maxTokens": {
+        "type": "int64",
+        "practical_value": "mid",
+        "reason": "For a gateway model it sets when compaction starts, so a lower value keeps context smaller; it only matters in gateway mode.",
+        "effect": "Context window of the model, stored as int32 in the model details; the agent uses it as the model's token limit. A gateway model has no model_profiles entry, so compaction is derived from it: the compaction limit is maxTokens - max(maxOutputTokens, 40000), the summary cap 0.15 x that, and output is capped at min(maxOutputTokens, 16384). maxTokens 200000 compacts at about 160K with a summary cap of about 24K. It also caps any model profile's limit.",
+        "default": "Filled from the model family (values such as 128000 and 200000).",
+        "confidence": "code",
+        "evidence": "server code.",
+        "json_tag": "json:\"maxTokens,omitempty\""
+       },
+       "maxOutputTokens": {
+        "type": "int64",
+        "practical_value": "none",
+        "reason": "Gateway mode needs your own model API keys (for example a Gemini API key), which is out of scope for this setup. Needed for non-standard gateway model ids, otherwise no effect.",
+        "effect": "Output token limit of the model, stored as int32 in the model details.",
+        "default": "Family default; for an unknown family a small cap and the warning \"its output is capped at %d tokens and long edits or file writes may be cut off. Admins: set models.list[].maxOutputTokens\".",
+        "confidence": "code",
+        "evidence": "server code.",
+        "json_tag": "json:\"maxOutputTokens,omitempty\""
+       },
+       "supportsThinking": {
+        "type": "bool",
+        "practical_value": "none",
+        "reason": "Gateway mode needs your own model API keys (for example a Gemini API key), which is out of scope for this setup. Only for gateway models.",
+        "effect": "Marks the model as a thinking model in its details (a bool flag).",
+        "default": "Family default; claude ids have their own rule.",
+        "confidence": "code",
+        "evidence": "server code.",
+        "json_tag": "json:\"supportsThinking,omitempty\""
+       },
+       "thinkingBudget": {
+        "type": "int64",
+        "practical_value": "none",
+        "reason": "Gateway mode needs your own model API keys (for example a Gemini API key), which is out of scope for this setup. Could cut thinking tokens, but only for gateway models.",
+        "effect": "Thinking token budget stored in the model details (int32).",
+        "default": "Family default.",
+        "confidence": "code",
+        "evidence": "server code.",
+        "json_tag": "json:\"thinkingBudget,omitempty\""
+       },
+       "supportsThoughtCirculation": {
+        "type": "bool",
+        "practical_value": "none",
+        "reason": "Model capability flag for gateway models only; not a control this owner needs.",
+        "effect": "Bool flag in the model details, presumably whether earlier thoughts are sent back to the model on later turns.",
+        "default": "Unset (false).",
+        "confidence": "inferred",
+        "evidence": "server code.",
+        "json_tag": "json:\"supportsThoughtCirculation,omitempty\""
+       },
+       "supportedMimeTypes": {
+        "type": "map of string to bool",
+        "practical_value": "none",
+        "reason": "Input capability flags for gateway models only.",
+        "effect": "Map of MIME type to bool copied into the model's accepted-input map; family patterns ending in \"/*\" are expanded.",
+        "default": "Known families get image/png, image/jpeg, image/webp and application/pdf.",
+        "confidence": "code",
+        "evidence": "server code.",
+        "json_tag": "json:\"supportedMimeTypes,omitempty\""
+       },
+       "supportsImages": {
+        "type": "bool",
+        "practical_value": "none",
+        "reason": "Capability flag for gateway models only.",
+        "effect": "Sets the image-input flag and adds \"image/*\" to the accepted MIME types.",
+        "default": "Family default.",
+        "confidence": "code",
+        "evidence": "server code.",
+        "json_tag": "json:\"supportsImages,omitempty\""
+       },
+       "supportsVideo": {
+        "type": "bool",
+        "practical_value": "none",
+        "reason": "Capability flag for gateway models only.",
+        "effect": "Sets the video-input flag and adds \"video/*\" to the accepted MIME types.",
+        "default": "Family default.",
+        "confidence": "code",
+        "evidence": "server code.",
+        "json_tag": "json:\"supportsVideo,omitempty\""
+       },
+       "supportsPdf": {
+        "type": "bool",
+        "practical_value": "none",
+        "reason": "Capability flag for gateway models only.",
+        "effect": "Sets the PDF-input flag and adds \"application/pdf\" to the accepted MIME types.",
+        "default": "Family default.",
+        "confidence": "code",
+        "evidence": "server code.",
+        "json_tag": "json:\"supportsPdf,omitempty\""
+       }
+      }
+     }
+    },
+    "listSource": {
+     "type": "string",
+     "practical_value": "none",
+     "reason": "Needs a hosted catalog file and a gateway; the inline list does the same on one machine.",
+     "effect": "Tier 2: URL of a remote JSON model catalog. When models.list is empty or fails, it is fetched with the gateway HTTP client (proxy, CA and client cert apply) and builds the picker from it; the result is cached as the last discovered catalog.",
+     "validation": "Not validated. Runtime errors fall back to Tier 3: \"remote catalog returned status %d\", \"remote model catalog response exceeded %d bytes limit\", \"unable to parse remote catalog JSON format from %s\".",
+     "default": "Empty: skipped, gateway discovery is next.",
+     "side_effects": "Its presence in admin_settings.json also marks the models as set by the admin file.",
+     "confidence": "code",
+     "evidence": "server code.",
+     "json_tag": "json:\"listSource,omitempty\""
+    },
+    "defaultModelId": {
+     "type": "string",
+     "practical_value": "none",
+     "reason": "Gateway mode needs your own model API keys (for example a Gemini API key), which is out of scope for this setup. Only meaningful in gateway mode.",
+     "effect": "Model preselected in the gateway catalog. It is trimmed, stripped of \"models/\" and looked up in the list; it is also used with a remote catalog.",
+     "validation": "None. ADMIN_SETTINGS.md says it must be in the list; the code does not reject it: if no entry matches, the first entry of the list becomes the default.",
+     "default": "First entry of the list (Tier 1); built-in catalog default is gemini-3.1-pro-preview.",
+     "confidence": "code",
+     "evidence": "server code.",
+     "json_tag": "json:\"defaultModelId,omitempty\""
+    },
+    "tiers": {
+     "type": "object",
+     "practical_value": "none",
+     "reason": "Gateway mode needs your own model API keys (for example a Gemini API key), which is out of scope for this setup. Could send cheap background work to a small model, but only through a gateway.",
+     "effect": "Maps model ids to the Flash Lite, Flash and Pro tiers. Applied after every catalog tier: tier ids missing from the catalog are added (with family defaults), then the tier lists are written into the response; the UI reads them as tieredModelIds (flash_lite, flash, pro).",
+     "validation": "None.",
+     "default": "Without tiers they are guessed from ids containing \"flash-lite\" or \"flash\" (inferred).",
+     "side_effects": "Tier ids are added to models.list, so tiers alone can populate Tier 1.",
+     "confidence": "code",
+     "evidence": "interface code.",
+     "json_tag": "json:\"tiers,omitempty\"",
+     "keys": {
+      "flashLite": {
+       "type": "list of string",
+       "practical_value": "none",
+       "reason": "Gateway mode needs your own model API keys (for example a Gemini API key), which is out of scope for this setup. Gateway mode only.",
+       "effect": "List of model ids for the Flash Lite tier; ids not in the catalog are added. The UI's tier choice \"Flash Lite\" resolves to these ids.",
+       "validation": "None.",
+       "default": "Tier guessed from model ids (inferred).",
+       "confidence": "code",
+       "evidence": "server code.",
+       "json_tag": "json:\"flashLite,omitempty\""
+      },
+      "flash": {
+       "type": "list of string",
+       "practical_value": "none",
+       "reason": "Gateway mode needs your own model API keys (for example a Gemini API key), which is out of scope for this setup. Gateway mode only.",
+       "effect": "List of model ids for the Flash tier; ids not in the catalog are added. The UI's tier choice \"Flash\" resolves to these ids.",
+       "validation": "None.",
+       "default": "Tier guessed from model ids (inferred).",
+       "confidence": "code",
+       "evidence": "server code.",
+       "json_tag": "json:\"flash,omitempty\""
+      },
+      "pro": {
+       "type": "list of string",
+       "practical_value": "none",
+       "reason": "Gateway mode needs your own model API keys (for example a Gemini API key), which is out of scope for this setup. Gateway mode only.",
+       "effect": "List of model ids for the Pro tier; ids not in the catalog are added. The UI's tier choice \"Pro\" resolves to these ids.",
+       "validation": "None.",
+       "default": "Tier guessed from model ids (inferred).",
+       "confidence": "code",
+       "evidence": "server code.",
+       "json_tag": "json:\"pro,omitempty\""
+      }
+     }
+    }
+   }
+  },
+  "agentControls": {
+   "type": "object",
+   "practical_value": "none",
+   "reason": "It only lowers a ceiling on presets the owner can already pick in the app, and installing it costs Auto mode.",
+   "effect": "Holds one key, permissionPreset. It counts as a policy section only when permissionPreset is a non-empty string; an empty object is ignored. The preset is turned into agent controls (sandbox mode, outside-workspace file access, terminal auto-execution) on the legacy permission path and into a preset ceiling on the Permissions V2 path.",
+   "validation": "permissionPreset must be \"request_review\", \"default\" or \"turbo\".",
+   "default": "Omitted: no cap (TURBO once any other policy section exists).",
+   "side_effects": "Like any policy section it marks the machine as managed; without Permissions V2 the interface then hides Auto for the preset and command auto-execution.",
+   "confidence": "code",
+   "evidence": "server code.",
+   "json_tag": "json:\"agentControls,omitempty\"",
+   "keys": {
+    "permissionPreset": {
+     "type": "string",
+     "practical_value": "none",
+     "reason": "It can only restrict presets the owner already controls in settings, so it duplicates a normal setting.",
+     "effect": "Caps the agent permission preset. Legacy path: \"turbo\" leaves file access and terminal policy not enforced, \"default\" requires sandbox mode with outside-workspace files ALWAYS_ASK and terminal PROCEED_IN_SANDBOX, \"request_review\" sets files ALWAYS_ASK and terminal REQUIRE_REVIEW. Permissions V2 path: presets rank REQUEST_REVIEW 0, DEFAULT 1, AUTO 2, TURBO and VETTED 3; if the current preset ranks above the ceiling it is lowered, and terminal policy and grants such as unsandboxed(*), read_file(%s) and write_file(%s) are rewritten.",
+     "validation": "Exact strings only: \"agentControls.permissionPreset %q is unsupported; must be %q, %q, or %q\" with request_review, default, turbo. There is no \"auto\" value.",
+     "default": "Omitted with other policy present: TURBO, so no cap (matches the live FetchAdminControls read). With no policy at all: UNSPECIFIED.",
+     "side_effects": "\"default\" turns terminal sandbox mode on as a requirement. On the V2 path a \"default\" or \"request_review\" ceiling also pushes Auto (rank 2) down. The file cannot lock the preset; that comes only from the server or the enforce-default-permission-preset flag.",
+     "confidence": "code",
+     "evidence": "server code; interface code.",
+     "json_tag": "json:\"permissionPreset,omitempty\""
+    }
+   }
+  },
+  "browserControls": {
+   "type": "object",
+   "practical_value": "none",
+   "reason": "The in-app agentBrowserTools setting already drops the browser tools, and this section marks the machine as managed, so it costs Auto mode for nothing.",
+   "effect": "Policy for the built-in browser agent, whose tools run through the chrome-devtools MCP server. It is applied on both permission paths: browserEnabled, then actuationAllowedUrls, then javascriptExecutionPolicy. It counts as a policy section only if one of the three keys is set.",
+   "validation": "javascriptExecutionPolicy must be \"disabled\", \"request_review\" or \"not_enforced\".",
+   "default": "Omitted: browser enabled, JavaScript policy NOT_ENFORCED, no URL limit.",
+   "side_effects": "Installing it marks the machine as managed and costs Auto mode like any section.",
+   "confidence": "code",
+   "evidence": "server code; interface code.",
+   "json_tag": "json:\"browserControls,omitempty\"",
+   "keys": {
+    "browserEnabled": {
+     "type": "bool",
+     "practical_value": "none",
+     "reason": "It does the same job as the in-app agentBrowserTools setting but needs a policy file that turns Auto mode off.",
+     "effect": "false turns the browser off: the browser config is disabled, deny grants are added for execute_url(*), download_url(*), mcp(chrome-devtools/*) and mcp(chrome_devtools/*), and an item named \"browser\" is dropped from a list in the agent config, likely the browser subagent. The interface forces the agentBrowserTools setting off and disables its control. true leaves the browser as configured.",
+     "validation": "Boolean.",
+     "default": "Omitted: enabled.",
+     "side_effects": "Also makes the JavaScript policy count as disabled in the interface.",
+     "confidence": "code",
+     "evidence": "server code; interface code.",
+     "json_tag": "json:\"browserEnabled,omitempty\""
+    },
+    "javascriptExecutionPolicy": {
+     "type": "string",
+     "practical_value": "none",
+     "reason": "Duplicates the app's own browser JavaScript execution setting.",
+     "effect": "Caps the browser JavaScript policy: it lowers the user's browser JS policy only if the admin value is stricter, then edits grants for mcp(chrome_devtools/evaluate_script). In the interface \"disabled\" forces JS to DISABLED and \"request_review\" turns TURBO into ALWAYS_ASK.",
+     "validation": "\"browserControls.javascriptExecutionPolicy %q is unsupported; must be \\\"disabled\\\", \\\"request_review\\\", or \\\"not_enforced\\\"\".",
+     "default": "Omitted: NOT_ENFORCED (3).",
+     "confidence": "code",
+     "evidence": "server code; interface code.",
+     "json_tag": "json:\"javascriptExecutionPolicy,omitempty\""
+    },
+    "actuationAllowedUrls": {
+     "type": "list of string",
+     "practical_value": "none",
+     "reason": "The same limit can be set with the owner's own permission grants for execute_url and download_url.",
+     "effect": "Limits which sites the browser agent may act on. Applied only while the browser is enabled: the wildcard allow grants execute_url(*) and download_url(*) are removed and the remaining execute_url and download_url grants are filtered against the listed URLs. The interface shows the list on its Browser Actuation Permissions page.",
+     "validation": "List of strings; no validation message found.",
+     "default": "Omitted: no URL limit.",
+     "confidence": "code",
+     "evidence": "server code; interface code.",
+     "json_tag": "json:\"actuationAllowedUrls,omitempty\""
+    }
+   }
+  },
+  "mcpControls": {
+   "type": "object",
+   "practical_value": "none",
+   "reason": "Its only effects are to block or narrow MCP servers the owner relies on, which mcp_config.json already controls.",
+   "effect": "Policy for MCP servers, read by the MCP manager. It counts as a policy section if mcpEnabled is set or mcpAllowlist has at least one entry.",
+   "default": "Omitted: MCP enabled, no allowlist.",
+   "side_effects": "Installing it marks the machine as managed and costs Auto mode.",
+   "confidence": "code",
+   "evidence": "server code.",
+   "json_tag": "json:\"mcpControls,omitempty\"",
+   "keys": {
+    "mcpEnabled": {
+     "type": "bool",
+     "practical_value": "none",
+     "reason": "Would lock out the MCP servers this setup depends on.",
+     "effect": "false blocks MCP (\"mcp disabled by BAIC admin controls\"): every server is rejected except chrome-devtools (the built-in browser). The interface shows MCP as disabled.",
+     "validation": "Boolean.",
+     "default": "Omitted: enabled.",
+     "side_effects": "Turns off every user MCP server, including search-scrape.",
+     "confidence": "code",
+     "evidence": "interface code.",
+     "json_tag": "json:\"mcpEnabled,omitempty\""
+    },
+    "mcpAllowlist": {
+     "type": "map of string to interface",
+     "practical_value": "none",
+     "reason": "The owner already chooses which servers run in mcp_config.json, so an allowlist adds nothing.",
+     "effect": "Only MCP servers named in the allowlist load: it is parsed like mcp_config.json (an mcpServers object; each entry keyed by name or carrying id, server_id or name), others are skipped with \"Server %s disabled by admin, skipping append\", and for an allowed server the admin's entry (command or url) replaces the user's. chrome-devtools is always allowed.",
+     "validation": "\"mcpServers field is not a JSON object, got %T\"; \"failed to parse mcp_config_json\"; per-entry \"failed to unmarshal local server config\" or \"remote server config\".",
+     "default": "Omitted or empty: all configured servers allowed.",
+     "side_effects": "The admin entry's definition appears to replace the user's for matching servers (inferred).",
+     "confidence": "code",
+     "evidence": "server code; interface code.",
+     "json_tag": "json:\"mcpAllowlist,omitempty\""
+    }
+   }
+  },
+  "featureControls": {
+   "type": "object",
+   "practical_value": "high",
+   "reason": "Its multiagent keys remove the swarm tool and other subagents, the main reason to install the file.",
+   "effect": "Holds remoteControlEnabled and multiagentControls. Applied to the agent config and by an admin flag provider, which forces some feature flags off. It counts as a section only if remoteControlEnabled is set or multiagentControls has a key set; an empty multiagentControls object is ignored.",
+   "default": "Omitted: remote control allowed, boost and teamwork on.",
+   "side_effects": "Installing it marks the machine as managed and costs Auto mode. If admin controls fail to load, flags it guards are turned off (\"[Admin Control] Failed to fetch admin controls, turning %s off: %v\").",
+   "confidence": "code",
+   "evidence": "server code.",
+   "json_tag": "json:\"featureControls,omitempty\"",
+   "keys": {
+    "remoteControlEnabled": {
+     "type": "bool",
+     "practical_value": "none",
+     "reason": "Duplicates the app's own Enable Remote Control switch, which is off by default.",
+     "effect": "false keeps Remote Control off; the server logs \"[RemoteControl] Staying disconnected: disabled by admin controls\".",
+     "validation": "Boolean.",
+     "default": "Omitted: allowed (the effective value defaults to true); the user's own remoteControlEnabled setting still decides, and it defaults to off.",
+     "confidence": "code",
+     "evidence": "server code; interface code.",
+     "json_tag": "json:\"remoteControlEnabled,omitempty\""
+    },
+    "multiagentControls": {
+     "type": "object",
+     "practical_value": "high",
+     "reason": "Holds the teamwork key, the only tested way to drop the swarm tool in the desktop app without developer mode (in the CLI a custom agent's tools allowlist also does it).",
+     "effect": "Holds boostCommandDisabled and teamworkPreviewCommandDisabled. Both edit the agent config and feed a flag map that forces feature flags off.",
+     "default": "Omitted: both features on.",
+     "side_effects": "See the two keys.",
+     "confidence": "code",
+     "evidence": "server code.",
+     "json_tag": "json:\"multiagentControls,omitempty\"",
+     "keys": {
+      "boostCommandDisabled": {
+       "type": "bool",
+       "practical_value": "none",
+       "reason": "Measured live: it only removes the /boost slash command (about 60 tokens); DeepCoder and DeepInvestigator were not in the prompt even without it.",
+       "effect": "true removes /boost: the flag enable-owl-slash-command is forced off, and the DeepCoder and DeepInvestigator agents are deleted from the agent config.",
+       "validation": "Boolean.",
+       "default": "Omitted: false.",
+       "side_effects": "Any policy section hides Auto mode. The subagent list in the prompt sent was self, research, browser, image-generator with and without this key.",
+       "confidence": "live",
+       "evidence": "server code; live 2026-11-27 (run C1, experiments/LOG.md): actual system prompt with and without the key; slash_commands 613 -> 553 tokens.",
+       "json_tag": "json:\"boostCommandDisabled,omitempty\""
+      },
+      "teamworkPreviewCommandDisabled": {
+       "type": "bool",
+       "practical_value": "high",
+       "reason": "Removes the swarm tool schema (1,757 tokens) from every call in the app, which no normal app setting does without developer mode; in the CLI a custom agent's tools allowlist is an alternative.",
+       "effect": "true removes /teamwork and native swarm: the flags enable-teamwork-subagent, enable-native-swarm, enable-swarm-narrator and enable-swarm-overview are forced off, the teamwork items are deleted from the agent config, and so are swarm's named items, swarm_worker and its prompt section.",
+       "validation": "Boolean.",
+       "default": "Omitted: false.",
+       "side_effects": "The swarm tool (1,757 tokens) and /swarm disappear; confirmed live (run C0, experiments/LOG.md). Sign-in, MCP and grants were unaffected. Like any policy section it needs sudo, marks the machine as managed and hides Auto mode. /teamwork and teamwork-subagent removal is from code only.",
+       "confidence": "live",
+       "evidence": "server code.",
+       "json_tag": "json:\"teamworkPreviewCommandDisabled,omitempty\""
+      }
+     }
+    }
+   }
+  },
+  "pluginControls": {
+   "type": "object",
+   "practical_value": "high",
+   "reason": "marketplaceDisabled removes the search_marketplace tool and the featured plugins prompt section without touching installed plugins.",
+   "effect": "Policy for plugins and the marketplace. It edits the agent config, is applied to installed plugins, and is read by the interface. It counts as a section if either key is set.",
+   "default": "Omitted: plugins and marketplace unchanged.",
+   "side_effects": "Installing it marks the machine as managed and costs Auto mode. If admin controls fail to load, plugins and the marketplace are treated as disabled.",
+   "confidence": "code",
+   "evidence": "server code.",
+   "json_tag": "json:\"pluginControls,omitempty\"",
+   "keys": {
+    "pluginsDisabled": {
+     "type": "bool",
+     "practical_value": "none",
+     "reason": "Switches off every plugin, which this setup relies on.",
+     "effect": "true disables all plugins: installed ones are marked \"Plugins are disabled by your organization.\", installs fail with \"plugins are disabled by administrator policy\", and the agent config loses the tools search_marketplace and list_plugin_accounts, the featured_plugins prompt section, the plugin kind and the built-in items migrate-agent-settings, plugin, sidecar-hardening, theme, ui-plugin-development and ui-plugin-navigation.",
+     "validation": "Boolean.",
+     "default": "Omitted: plugins enabled.",
+     "side_effects": "Also implies marketplaceDisabled (the server and the interface treat it so).",
+     "confidence": "code",
+     "evidence": "server code.",
+     "json_tag": "json:\"pluginsDisabled,omitempty\""
+    },
+    "marketplaceDisabled": {
+     "type": "bool",
+     "practical_value": "high",
+     "reason": "Removes search_marketplace and the featured-plugins block: the server's breakdown counts 2.3K tokens, while the billed first-call input fell about 1.4K (15,627 to 14,224, together with boostCommandDisabled), so about 1.5K real tokens per request. Any policy file also hides Auto mode.",
+     "effect": "true turns off the plugin marketplace: the agent config loses the search_marketplace tool and the featured_plugins built-in prompt section, and marketplace installs, bundle members and Google plugin downloads fail with \"marketplace is disabled by administrator policy\". The interface disables the marketplace tab with \"The plugin marketplace is disabled by your organization.\"",
+     "validation": "Boolean.",
+     "default": "Omitted: marketplace enabled unless pluginsDisabled is true.",
+     "side_effects": "Installed plugins keep working (code). Upgrades of installed marketplace plugins probably stop too (inferred, not traced). Like any policy section it also makes admin controls applicable, which hides Auto mode (see the file-level side effects). Installed plugins were not tested: none are installed on this Mac.",
+     "confidence": "live",
+     "evidence": "server code; interface code; live 2026-11-27 (run C1, experiments/LOG.md; installed app, policy file also had boostCommandDisabled): featured_plugins 1,631 and search_marketplace 703 tokens gone; input tokens 15,627 -> 14,224 on the next call, even though that call carried more history.",
+     "json_tag": "json:\"marketplaceDisabled,omitempty\""
+    }
+   }
+  },
+  "authControls": {
+   "type": "object",
+   "practical_value": "none",
+   "reason": "Every key in it either blocks a personal Google sign-in or applies only to enterprise licences.",
+   "effect": "Sign-in and licence locks, read at sign-in and licence selection. It counts as a policy section but not as a governance section.",
+   "validation": "gcpProjectId, gcpLocation and licenseType must be set together; see each key.",
+   "default": "Omitted: no sign-in restrictions.",
+   "side_effects": "Setting any of wifProvider, gcpProjectId, gcpLocation or licenseType to a non-blank value also disables consumer login, not only disableConsumerLogin.",
+   "confidence": "code",
+   "evidence": "server code.",
+   "json_tag": "json:\"authControls,omitempty\"",
+   "keys": {
+    "disableConsumerLogin": {
+     "type": "bool",
+     "practical_value": "none",
+     "reason": "Would lock a consumer account out of the app.",
+     "effect": "true blocks personal Google accounts: sign-in fails with \"consumer account sign-in is disabled by administrator policy\" and stored consumer sessions are rejected with \"consumer login is disabled by MDM policy\".",
+     "validation": "Boolean.",
+     "default": "Omitted: false, unless another authControls string is set.",
+     "side_effects": "Signs the owner out on the next token check.",
+     "confidence": "code",
+     "evidence": "code.",
+     "json_tag": "json:\"disableConsumerLogin,omitempty\""
+    },
+    "wifProvider": {
+     "type": "string",
+     "practical_value": "none",
+     "reason": "Enterprise-only, and setting it blocks the owner's personal sign-in.",
+     "effect": "Locks sign-in to one Workforce Identity Federation provider: sign-in rejects others with \"WIF provider %q is not permitted by administrator policy (required: %q)\" and stored sessions with \"WIF provider %q does not match MDM-locked WIF provider %q\".",
+     "validation": "\"authControls.wifProvider %q is invalid; must be a workforce provider resource name like \\\"locations/global/workforcePools/<pool>/providers/<provider>\\\"\".",
+     "default": "Omitted: no WIF lock.",
+     "side_effects": "A non-blank value disables consumer login.",
+     "confidence": "code",
+     "evidence": "server code.",
+     "json_tag": "json:\"wifProvider,omitempty\""
+    },
+    "gcpProjectId": {
+     "type": "string",
+     "practical_value": "none",
+     "reason": "Enterprise licensing only, and setting it blocks the owner's personal sign-in.",
+     "effect": "Required Google Cloud project for the licence: others are rejected with \"GCP project %q is not permitted by administrator policy (required: %q)\" at licence selection and seat assignment, and it is used for the locked seat.",
+     "validation": "\"authControls: gcpProjectId, gcpLocation, and licenseType must be set together; missing %s\"; \"authControls.gcpProjectId %q is invalid\".",
+     "default": "Omitted: no project lock.",
+     "side_effects": "A non-blank value disables consumer login.",
+     "confidence": "code",
+     "evidence": "server code.",
+     "json_tag": "json:\"gcpProjectId,omitempty\""
+    },
+    "gcpLocation": {
+     "type": "string",
+     "practical_value": "none",
+     "reason": "Enterprise licensing only, and setting it blocks the owner's personal sign-in.",
+     "effect": "Required licence location: others are rejected with \"GCP location %q is not permitted by administrator policy (required: %q)\".",
+     "validation": "\"authControls.gcpLocation %q is unsupported; must be %q, %q, or %q\" with global, us, eu; must be set with gcpProjectId and licenseType.",
+     "default": "Omitted: no location lock.",
+     "side_effects": "A non-blank value disables consumer login.",
+     "confidence": "code",
+     "evidence": "server code.",
+     "json_tag": "json:\"gcpLocation,omitempty\""
+    },
+    "licenseType": {
+     "type": "string",
+     "practical_value": "none",
+     "reason": "Enterprise licensing only, and setting it blocks the owner's personal sign-in.",
+     "effect": "Forces the billing model: \"enterprise\" refuses pay-as-you-go (\"pay-as-you-go billing is disabled by administrator policy; an enterprise license is required\"); \"paygo\" refuses enterprise licences (\"enterprise license selection is disabled by administrator policy; pay-as-you-go billing is required\", and the same for seat assignment).",
+     "validation": "\"authControls.licenseType %q is unsupported; must be %q or %q\" with enterprise, paygo; must be set with gcpProjectId and gcpLocation.",
+     "default": "Omitted: no licence lock.",
+     "side_effects": "A non-blank value disables consumer login.",
+     "confidence": "code",
+     "evidence": "server code.",
+     "json_tag": "json:\"licenseType,omitempty\""
+    }
+   }
+  }
+ },
+ "environment_variables": {
+  "AGY_LLM_GATEWAY_API_KEY": {
+   "type": "environment variable",
+   "practical_value": "none",
+   "reason": "Gateway mode needs your own model API keys (for example a Gemini API key), which is out of scope for this setup. Only matters in gateway mode.",
+   "effect": "Sets gateway.apiKey (sent as a Bearer token to the gateway host). Environment values sit between config.json and admin_settings.json in priority. The language server reads them from its environment, so a GUI launch only sees them if they are set for launchd; the agy CLI started from a shell gets them directly (inferred).",
+   "validation": "None.",
+   "default": "Unset: no key from the environment.",
+   "confidence": "code",
+   "evidence": "server code."
+  },
+  "AGY_LLM_GATEWAY_CA_CERT": {
+   "type": "environment variable",
+   "practical_value": "none",
+   "reason": "Same as caCertPath: no TLS-intercepting proxy here.",
+   "effect": "Sets the top-level caCertPath (not a gateway field); if unset, SSL_CERT_FILE is used instead. Both names are also read directly when caCertPath is empty. Environment values sit between config.json and admin_settings.json in priority. The language server reads them from its environment, so a GUI launch only sees them if they are set for launchd; the agy CLI started from a shell gets them directly (inferred).",
+   "validation": "Not validated; read errors are only logged.",
+   "default": "Unset: SSL_CERT_FILE, else no extra CA.",
+   "side_effects": "Affects Go's process-wide default transport. Because SSL_CERT_FILE feeds the same setting, a shell that exports it changes the server's trust store too.",
+   "confidence": "code",
+   "evidence": "server code."
+  },
+  "AGY_LLM_GATEWAY_CLIENT_CERT": {
+   "type": "environment variable",
+   "practical_value": "none",
+   "reason": "Only for an enterprise gateway that demands mutual TLS.",
+   "effect": "Sets gateway.clientCertPath. Environment values sit between config.json and admin_settings.json in priority. The language server reads them from its environment, so a GUI launch only sees them if they are set for launchd; the agy CLI started from a shell gets them directly (inferred).",
+   "validation": "Must pair with AGY_LLM_GATEWAY_CLIENT_KEY and load, when the gateway is enabled.",
+   "default": "Unset: no client certificate.",
+   "side_effects": "A bad path invalidates the merged settings when the gateway is enabled.",
+   "confidence": "code",
+   "evidence": "server code."
+  },
+  "AGY_LLM_GATEWAY_CLIENT_KEY": {
+   "type": "environment variable",
+   "practical_value": "none",
+   "reason": "Only for an enterprise gateway that demands mutual TLS.",
+   "effect": "Sets gateway.clientKeyPath. Environment values sit between config.json and admin_settings.json in priority. The language server reads them from its environment, so a GUI launch only sees them if they are set for launchd; the agy CLI started from a shell gets them directly (inferred).",
+   "validation": "Must pair with AGY_LLM_GATEWAY_CLIENT_CERT.",
+   "default": "Unset: no client key.",
+   "side_effects": "Same as AGY_LLM_GATEWAY_CLIENT_CERT.",
+   "confidence": "code",
+   "evidence": "server code."
+  },
+  "AGY_LLM_GATEWAY_HEADERS": {
+   "type": "environment variable",
+   "practical_value": "none",
+   "reason": "Gateway mode needs your own model API keys (for example a Gemini API key), which is out of scope for this setup. Only matters in gateway mode.",
+   "effect": "Sets gateway.customHeaders, parsed as comma-separated 'Name:Value' pairs. Environment values sit between config.json and admin_settings.json in priority. The language server reads them from its environment, so a GUI launch only sees them if they are set for launchd; the agy CLI started from a shell gets them directly (inferred).",
+   "validation": "Reserved header names are dropped (see gateway.customHeaders).",
+   "default": "Unset: no headers from the environment.",
+   "confidence": "code",
+   "evidence": "server code."
+  },
+  "AGY_LLM_GATEWAY_MODELS": {
+   "type": "environment variable",
+   "practical_value": "none",
+   "reason": "Gateway mode needs your own model API keys (for example a Gemini API key), which is out of scope for this setup. Read by the gateway model catalog, so likely only useful in gateway mode; the models section is covered by another group.",
+   "effect": "Comma-separated model ids, turned into models.list entries (models section). These feed the models section, not gateway; the catalog that uses them is built by the gateway auth provider (Tier 1). Environment values sit between config.json and admin_settings.json in priority. The language server reads them from its environment, so a GUI launch only sees them if they are set for launchd; the agy CLI started from a shell gets them directly (inferred).",
+   "validation": "See the models section (another group).",
+   "default": "Unset: no models from the environment.",
+   "confidence": "inferred",
+   "evidence": "server code."
+  },
+  "AGY_LLM_GATEWAY_PROXY_URL": {
+   "type": "environment variable",
+   "practical_value": "none",
+   "reason": "This is a second way to set the same process-wide proxy, which this setup neither needs nor should use.",
+   "effect": "Sets the top-level proxy.address (not a gateway field), and it is read directly when proxy.address is empty. Environment values sit between config.json and admin_settings.json in priority. The language server reads them from its environment, so a GUI launch only sees them if they are set for launchd; the agy CLI started from a shell gets them directly (inferred).",
+   "validation": "Same scheme and hostname checks as proxy.address.",
+   "default": "Unset: no fixed proxy.",
+   "side_effects": "Applies to Go's process-wide default transport, so all server traffic, not only the gateway.",
+   "confidence": "code",
+   "evidence": "server code."
+  },
+  "AGY_LLM_GATEWAY_TIER_FLASH": {
+   "type": "environment variable",
+   "practical_value": "none",
+   "reason": "Gateway mode needs your own model API keys (for example a Gemini API key), which is out of scope for this setup. Read by the gateway model catalog, so likely only useful in gateway mode; the models section is covered by another group.",
+   "effect": "Model ids for models.tiers.flash. These feed the models section, not gateway; the catalog that uses them is built by the gateway auth provider (Tier 1). Environment values sit between config.json and admin_settings.json in priority. The language server reads them from its environment, so a GUI launch only sees them if they are set for launchd; the agy CLI started from a shell gets them directly (inferred).",
+   "validation": "See the models section (another group).",
+   "default": "Unset: no models from the environment.",
+   "confidence": "inferred",
+   "evidence": "server code."
+  },
+  "AGY_LLM_GATEWAY_TIER_FLASH_LITE": {
+   "type": "environment variable",
+   "practical_value": "none",
+   "reason": "Gateway mode needs your own model API keys (for example a Gemini API key), which is out of scope for this setup. Read by the gateway model catalog, so likely only useful in gateway mode; the models section is covered by another group.",
+   "effect": "Model ids for models.tiers.flashLite. These feed the models section, not gateway; the catalog that uses them is built by the gateway auth provider (Tier 1). Environment values sit between config.json and admin_settings.json in priority. The language server reads them from its environment, so a GUI launch only sees them if they are set for launchd; the agy CLI started from a shell gets them directly (inferred).",
+   "validation": "See the models section (another group).",
+   "default": "Unset: no models from the environment.",
+   "confidence": "inferred",
+   "evidence": "server code."
+  },
+  "AGY_LLM_GATEWAY_TIER_PRO": {
+   "type": "environment variable",
+   "practical_value": "none",
+   "reason": "Gateway mode needs your own model API keys (for example a Gemini API key), which is out of scope for this setup. Read by the gateway model catalog, so likely only useful in gateway mode; the models section is covered by another group.",
+   "effect": "Model ids for models.tiers.pro. These feed the models section, not gateway; the catalog that uses them is built by the gateway auth provider (Tier 1). Environment values sit between config.json and admin_settings.json in priority. The language server reads them from its environment, so a GUI launch only sees them if they are set for launchd; the agy CLI started from a shell gets them directly (inferred).",
+   "validation": "See the models section (another group).",
+   "default": "Unset: no models from the environment.",
+   "confidence": "inferred",
+   "evidence": "server code."
+  },
+  "AGY_LLM_GATEWAY_URL": {
+   "type": "environment variable",
+   "practical_value": "none",
+   "reason": "Gateway mode needs your own model API keys (for example a Gemini API key), which is out of scope for this setup. Turns on gateway mode, whose value here is not settled.",
+   "effect": "Sets gateway.url and also sets gateway.enabled to true, so this one variable turns gateway mode on. Environment values sit between config.json and admin_settings.json in priority. The language server reads them from its environment, so a GUI launch only sees them if they are set for launchd; the agy CLI started from a shell gets them directly (inferred).",
+   "validation": "Same URL checks as gateway.url.",
+   "default": "Unset: no gateway from the environment.",
+   "side_effects": "Switches the server away from Google sign-in and models (see gateway).",
+   "confidence": "code",
+   "evidence": "server code."
+  },
+  "AGY_LLM_GATEWAY_WIRE_PROTOCOL": {
+   "type": "environment variable",
+   "practical_value": "none",
+   "reason": "Gateway mode needs your own model API keys (for example a Gemini API key), which is out of scope for this setup. Only matters in gateway mode.",
+   "effect": "Sets gateway.wireProtocol. Environment values sit between config.json and admin_settings.json in priority. The language server reads them from its environment, so a GUI launch only sees them if they are set for launchd; the agy CLI started from a shell gets them directly (inferred).",
+   "validation": "Must be 'genai' or 'openai'.",
+   "default": "Unset: Gemini format.",
+   "confidence": "code",
+   "evidence": "server code."
+  }
+ }
+}

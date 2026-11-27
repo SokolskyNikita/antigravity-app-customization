@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.pyc
+
+# macOS
+.DS_Store
+
+# Local tool settings
+.claude/settings.local.json
+.env
+.env.*
+
+# Hooks must not be installed into this project (see AGENTS.md): both copies would run.
+.agents/
+
+# Scratch output
+*.log
+*.tmp
+
+# Machine-specific notes and private material; never committed
+internals/

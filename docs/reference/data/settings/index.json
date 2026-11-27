@@ -1,0 +1,43 @@
+{
+ "about": "Index of the settings data. One file per settings file in this folder, each with the path, a description, notes and the keys as a tree: object keys nest under \"keys\", list-item fields under \"items\"; <name> and <event> stand for any name. \"page\" is the generated page in ../../settings/. practical_value rates usefulness for a personal account on one Mac; current is the value on that Mac (Antigravity 2.36.0 and agy 1.5.18, 2026-11-27). Keys that are Google-internal only or read by no code are in ../../data-inaccessible/settings/, under the same file names.",
+ "notes": [
+  "Sharing between the app and the CLI, checked live on 2026-11-27 (run SH1, experiments/LOG.md): permission grants are shared one way. The CLI uses the union of config.json userSettings.globalPermissionGrants and its own settings.json permissions, both for approvals and for what its terminal sandbox opens (read_file, read_url); a grant only in config.json worked in the CLI. The app reads only config.json and ignores the CLI's settings.json (a grant only there still prompted in the app). The sandbox on/off switches are separate: the app uses userSettings.enableTerminalSandbox, which the CLI ignores. In print mode (agy -p) the CLI ran every command sandboxed with or without --sandbox and with enableTerminalSandbox false in either file; interactive mode was not tested. Otherwise the CLI takes from config.json only browserJsExecutionPolicy, permissionGrantsV2Migrated and useAiCredits; most userSettings keys affect only the app, and the CLI keeps toolPermission, agentMode, allowNonWorkspaceAccess, sandboxProxy and permissions in its own settings.json."
+ ],
+ "files": [
+  {
+   "file": "config.json",
+   "path": "~/.gemini/config/config.json",
+   "page": "CONFIG.md"
+  },
+  {
+   "file": "cli.json",
+   "path": "~/.gemini/antigravity-cli/settings.json",
+   "page": "CLI.md"
+  },
+  {
+   "file": "mcp-config.json",
+   "path": "~/.gemini/config/mcp_config.json",
+   "page": "MCP_CONFIG.md"
+  },
+  {
+   "file": "hooks.json",
+   "path": "~/.gemini/config/hooks.json",
+   "page": "HOOKS.md"
+  },
+  {
+   "file": "skills.json",
+   "path": "~/.gemini/config/skills.json",
+   "page": "SKILLS.md"
+  },
+  {
+   "file": "plugins.json",
+   "path": "~/.gemini/config/plugins.json",
+   "page": "PLUGINS.md"
+  },
+  {
+   "file": "agents.json",
+   "path": "~/.gemini/config/agents/<name>.md",
+   "page": "CUSTOM_AGENTS.md"
+  }
+ ]
+}

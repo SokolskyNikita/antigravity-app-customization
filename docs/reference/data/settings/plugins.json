@@ -1,0 +1,124 @@
+{
+ "path": "~/.gemini/config/plugins.json",
+ "about": "Extra plugin folders.",
+ "notes": [],
+ "keys": {
+  "entries": {
+   "type": "array of path entries",
+   "default": "[] (only the standard folders are scanned)",
+   "applies_to": "both",
+   "documented": "json_configs.md; customization-discovery.md",
+   "current": "unset",
+   "practical_value": "none",
+   "reason": "It only loads plugins from extra folders, and this user keeps none outside the standard folders.",
+   "effect": "Extra folders (scanned one level deep) or single items to load as plugins, added to the standard folders.",
+   "evidence": "server code.",
+   "confidence": "code",
+   "items": {
+    "keys": {
+     "exclude": {
+      "type": "string[] (patterns)",
+      "default": "Unset",
+      "applies_to": "both",
+      "documented": "json_configs.md",
+      "current": "unset",
+      "practical_value": "none",
+      "reason": "It is a sub-field of plugins.json entries, which this user has no use for.",
+      "effect": "Skips matching items from that path.",
+      "evidence": "code.",
+      "confidence": "code"
+     },
+     "include_only": {
+      "type": "string[] (names or relative paths)",
+      "default": "Unset: all items",
+      "applies_to": "both",
+      "documented": "json_configs.md",
+      "current": "unset",
+      "practical_value": "none",
+      "reason": "It is a sub-field of plugins.json entries, which this user has no use for.",
+      "effect": "Loads only matching items from that path; can name nested items such as dir/sub.",
+      "evidence": "code.",
+      "confidence": "code"
+     },
+     "path": {
+      "type": "string (path)",
+      "values": "absolute, ~/..., or relative",
+      "default": "Required",
+      "applies_to": "both",
+      "documented": "json_configs.md",
+      "current": "unset",
+      "practical_value": "none",
+      "reason": "It is a sub-field of plugins.json entries, which this user has no use for.",
+      "effect": "Folder or item to load. Relative paths: project manifest from the folder holding .agents/ (falls back to repo root); personal manifest from ~/.gemini/config/.",
+      "evidence": "code; docs.",
+      "confidence": "code"
+     }
+    }
+   }
+  },
+  "exclude": {
+   "type": "string[] (patterns)",
+   "default": "Unset",
+   "applies_to": "both",
+   "documented": "customization-discovery.md (\"Antigravity skips matching items in every location, including your personal folder\"); json_configs.md says it never filters items inherited from the user environment",
+   "current": "unset",
+   "practical_value": "none",
+   "reason": "config.json plugins.<name>.enabled already removes a whole plugin, swarm included, in both the app and the CLI, so this untested filter adds nothing.",
+   "effect": "Top-level list of plugins to hide across all locations of the manifest. In the CLI it does not hide ~/.gemini/antigravity-cli/skills/ or ~/.gemini/skills/. Whether it hides built-in plugins is not confirmed.",
+   "evidence": "code; docs.",
+   "confidence": "code"
+  },
+  "inherits": {
+   "type": "array of path entries",
+   "default": "[]",
+   "applies_to": "both",
+   "documented": "json_configs.md",
+   "current": "unset",
+   "practical_value": "none",
+   "reason": "It only shares plugin manifests across repos, which a single user on one Mac does not need.",
+   "effect": "Other manifests of the same kind to merge, in order.",
+   "evidence": "code.",
+   "confidence": "code",
+   "items": {
+    "keys": {
+     "exclude": {
+      "type": "string[]",
+      "default": "Unset",
+      "applies_to": "both",
+      "documented": "json_configs.md",
+      "current": "unset",
+      "practical_value": "none",
+      "reason": "Filters an inherited manifest, which only matters when sharing plugin manifests across repos, and this user has no such manifest.",
+      "effect": "Drops matching items from the inherited manifest.",
+      "evidence": "code.",
+      "confidence": "code"
+     },
+     "include_only": {
+      "type": "string[]",
+      "default": "Unset",
+      "applies_to": "both",
+      "documented": "json_configs.md",
+      "current": "unset",
+      "practical_value": "none",
+      "reason": "Manifest inheritance filtering is plumbing for shared or org manifests; a single-Mac personal setup has nothing to inherit from.",
+      "effect": "Keeps only matching items from the inherited manifest.",
+      "evidence": "code.",
+      "confidence": "code"
+     },
+     "path": {
+      "type": "string (path to a manifest)",
+      "default": "Required",
+      "applies_to": "both",
+      "documented": "json_configs.md",
+      "current": "unset",
+      "practical_value": "none",
+      "reason": "Only needed to chain plugin manifests, which a single personal Mac with one manifest never does.",
+      "effect": "Manifest file to include; use absolute paths in a personal manifest.",
+      "evidence": "code.",
+      "confidence": "code"
+     }
+    }
+   }
+  }
+ }
+}

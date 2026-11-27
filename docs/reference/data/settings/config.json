@@ -1,0 +1,1389 @@
+{
+ "path": "~/.gemini/config/config.json",
+ "about": "Shared by the app and the CLI.",
+ "notes": [
+  "userSettings.internetAccessPolicy cannot be set: every load overwrites it with ASK.",
+  "userSettings.enableAdc (also AGY_ADC_AUTH or AGY_CDE_SEAMLESS_AUTH) switches sign-in to Application Default Credentials in both the app and the CLI; it would break the personal Google sign-in.",
+  "config.json also has two undocumented top-level keys, skills (marketplace install records) and conversationGroups (sidebar groups). Sidecar entries can carry resolvedPermissions, which become project permission grants, so an automation runs with them without asking.",
+  "userSettings.voiceVolume is 0 on this Mac, which mutes voice mode (the interface default is 100)."
+ ],
+ "keys": {
+  "userSettings": {
+   "keys": {
+    "agentSoundVolume": {
+     "type": "int32 (proto3 optional)",
+     "values": "0 to 100 (percent)",
+     "default": "100",
+     "applies_to": "app",
+     "documented": "no",
+     "current": "unset",
+     "practical_value": "none",
+     "reason": "Cosmetic sound volume.",
+     "effect": "Volume of the sound the app plays for special events (agent finished or needs input), used only when enableSoundsForSpecialEvents is on.",
+     "evidence": "interface code.",
+     "confidence": "code"
+    },
+    "allowAgentAccessNonWorkspaceFiles": {
+     "type": "bool (proto3 optional)",
+     "values": "true, false",
+     "default": "unset",
+     "applies_to": "app",
+     "documented": "no",
+     "current": "unset",
+     "practical_value": "none",
+     "reason": "Legacy migration input; set nonWorkspaceFileAccessPolicy instead (already ASK here).",
+     "effect": "Deprecated. Only used once, as a migration input: when nonWorkspaceFileAccessPolicy is unset at load, true seeds it to AGENT_SETTING_POLICY_ALLOW and false or absent seeds ASK.",
+     "evidence": "server code.",
+     "confidence": "code"
+    },
+    "artifactWidth": {
+     "type": "enum ArtifactWidth",
+     "values": "ARTIFACT_WIDTH_UNSPECIFIED, ARTIFACT_WIDTH_DEFAULT, ARTIFACT_WIDTH_WIDE, ARTIFACT_WIDTH_FILL",
+     "default": "DEFAULT (falls back to localStorage artifactWidth, then 1)",
+     "applies_to": "app",
+     "documented": "no",
+     "current": "unset",
+     "practical_value": "none",
+     "reason": "Cosmetic layout.",
+     "effect": "Default width of markdown artifacts in the app (Appearance > Chat Layout, advanced; shown only with the flag configure-artifact-width).",
+     "evidence": "interface code.",
+     "confidence": "code"
+    },
+    "autoExecutionPolicy": {
+     "type": "enum CascadeCommandsAutoExecution",
+     "values": "CASCADE_COMMANDS_AUTO_EXECUTION_UNSPECIFIED, _OFF, _AUTO, _EAGER, _PROCEED_IN_SANDBOX",
+     "default": "Seeded at load if unset: PROCEED_IN_SANDBOX",
+     "applies_to": "app",
+     "documented": "no (docs describe the old Terminal execution policy without naming the key)",
+     "current": "CASCADE_COMMANDS_AUTO_EXECUTION_AUTO",
+     "practical_value": "none",
+     "reason": "permissionPreset overrides it on this Mac, so it only matters if that key is removed or on business accounts.",
+     "effect": "Old terminal execution policy. When permissionPreset is unset, it picks the preset: AUTO gives the Auto preset, EAGER gives Turbo, anything else gives Default; it also decides whether a new user is seeded to the Auto preset (not if EAGER). With permissionPreset set, as here, it only feeds the previous permission system and business accounts. A project's own autoExecutionPolicy overrides it.",
+     "evidence": "server code; interface code.",
+     "confidence": "code"
+    },
+    "browserJsExecutionPolicy": {
+     "type": "enum BrowserJsExecutionPolicy",
+     "values": "BROWSER_JS_EXECUTION_POLICY_UNSPECIFIED, _DISABLED, _ALWAYS_ASK, _MODEL_DECIDES, _TURBO (UI offers DISABLED, ALWAYS_ASK, TURBO)",
+     "default": "Seeded to ALWAYS_ASK at load if unset",
+     "applies_to": "both",
+     "documented": "docs/browser.md (Browser Javascript Execution Policy, as a UI setting)",
+     "current": "BROWSER_JS_EXECUTION_POLICY_TURBO (set 2026-11-27)",
+     "practical_value": "mid",
+     "reason": "Set to TURBO here so the browser agent runs page JavaScript without asking; ALWAYS_ASK (the default) prompts each time.",
+     "effect": "Whether the Chrome-based browser subagent may run custom page JavaScript (evaluate_script): blocked, ask each time, or run freely. The app hides the setting when the built-in webview browser agent is active, which does not run arbitrary page JS. The CLI also reads it from config.json.",
+     "evidence": "server code; interface code.",
+     "confidence": "code"
+    },
+    "cliRemoteControlHostname": {
+     "type": "string (proto3 optional)",
+     "values": "any string",
+     "default": "Seeded from the machine hostname",
+     "applies_to": "both",
+     "documented": "no",
+     "current": "unset",
+     "practical_value": "none",
+     "reason": "Display label only.",
+     "effect": "Name the CLI shows for this machine as a remote-control instance; the app shows it next to remoteControlHostname for CLI sessions.",
+     "evidence": "server code; CLI code.",
+     "confidence": "code"
+    },
+    "contextUsageIndicatorEnabled": {
+     "type": "bool (proto3 optional)",
+     "values": "true, false",
+     "default": "false (falls back to localStorage)",
+     "applies_to": "app",
+     "documented": "no",
+     "current": "unset",
+     "practical_value": "none",
+     "reason": "Would help track tokens, but the meter cannot appear in this desktop build.",
+     "effect": "Shows a context-window and quota meter next to the send button (Appearance > Chat Layout). The setting and meter appear only when the contextUsageIndicator feature is present, which the desktop build lacks (DEVELOPER_MODE.md).",
+     "evidence": "interface code.",
+     "confidence": "code"
+    },
+    "contrast": {
+     "type": "enum ContrastLevel",
+     "values": "CONTRAST_LEVEL_UNSPECIFIED, CONTRAST_LEVEL_DEFAULT, CONTRAST_LEVEL_STRONG",
+     "default": "DEFAULT (falls back to localStorage jetski.contrast)",
+     "applies_to": "app",
+     "documented": "no",
+     "current": "unset",
+     "practical_value": "none",
+     "reason": "Cosmetic.",
+     "effect": "Interface contrast level.",
+     "evidence": "interface code.",
+     "confidence": "code"
+    },
+    "conversationWidth": {
+     "type": "enum ConversationWidth",
+     "values": "CONVERSATION_WIDTH_UNSPECIFIED, _DEFAULT, _NARROW, _WIDE, _FILL",
+     "default": "DEFAULT",
+     "applies_to": "app",
+     "documented": "no",
+     "current": "unset",
+     "practical_value": "none",
+     "reason": "Cosmetic layout.",
+     "effect": "Maximum width of the conversation panel (Appearance > Chat Layout).",
+     "evidence": "interface code.",
+     "confidence": "code"
+    },
+    "customContextMenusEnabled": {
+     "type": "bool (proto3 optional)",
+     "values": "true, false",
+     "default": "true (falls back to localStorage)",
+     "applies_to": "app",
+     "documented": "no",
+     "current": "unset",
+     "practical_value": "none",
+     "reason": "Cosmetic.",
+     "effect": "Replaces the browser right-click menu with the app's quick-action menu (Appearance > Accessibility; shown only when the flag enable-context-menu-system is on and not native).",
+     "evidence": "interface code.",
+     "confidence": "code"
+    },
+    "customKeybindings": {
+     "type": "message CustomKeybindingsConfig",
+     "values": "{mac, windows, linux}",
+     "default": "unset (built-in shortcuts)",
+     "applies_to": "app",
+     "documented": "no",
+     "current": "unset",
+     "practical_value": "none",
+     "reason": "Keyboard shortcuts are a UI preference with no effect on context, tools, permissions or how the agent works.",
+     "effect": "Per-platform keyboard shortcut overrides for the app, edited in Settings > Shortcuts. Only the current platform's entry is read.",
+     "evidence": "interface code.",
+     "confidence": "code",
+     "keys": {
+      "<platform>": {
+       "keys": {
+        "commands": {
+         "type": "map<string, CustomKeybindingList>",
+         "values": "command id -> bindings",
+         "default": "unset",
+         "applies_to": "app",
+         "documented": "no",
+         "current": "unset",
+         "practical_value": "none",
+         "reason": "This is the inner map of shortcut overrides, a UI preference with no agent effect.",
+         "effect": "Maps an app command id to its replacement key bindings.",
+         "evidence": "interface code.",
+         "confidence": "code",
+         "keys": {
+          "<command>": {
+           "keys": {
+            "bindings": {
+             "type": "repeated CustomKeybinding",
+             "values": "list",
+             "default": "unset",
+             "applies_to": "app",
+             "documented": "no",
+             "current": "unset",
+             "practical_value": "none",
+             "reason": "Keyboard shortcut details are cosmetic and do not affect context, tools or permissions.",
+             "effect": "The key combinations bound to that command.",
+             "evidence": "server code; interface code.",
+             "confidence": "code",
+             "items": {
+              "keys": {
+               "alt": {
+                "type": "bool",
+                "values": "true, false",
+                "default": "false",
+                "applies_to": "app",
+                "documented": "no",
+                "current": "unset",
+                "practical_value": "none",
+                "reason": "Detail of a shortcut override.",
+                "effect": "Modifier: Alt/Option key.",
+                "evidence": "server code; interface code.",
+                "confidence": "code"
+               },
+               "code": {
+                "type": "string",
+                "values": "KeyboardEvent.code value",
+                "default": "unset",
+                "applies_to": "app",
+                "documented": "no",
+                "current": "unset",
+                "practical_value": "none",
+                "reason": "Detail of a shortcut override.",
+                "effect": "The key, by its physical code.",
+                "evidence": "interface code.",
+                "confidence": "code"
+               },
+               "ctrl": {
+                "type": "bool",
+                "values": "true, false",
+                "default": "false",
+                "applies_to": "app",
+                "documented": "no",
+                "current": "unset",
+                "practical_value": "none",
+                "reason": "Detail of a shortcut override.",
+                "effect": "Modifier: Control key.",
+                "evidence": "server code; interface code.",
+                "confidence": "code"
+               },
+               "key": {
+                "type": "string",
+                "values": "KeyboardEvent.key value",
+                "default": "unset",
+                "applies_to": "app",
+                "documented": "no",
+                "current": "unset",
+                "practical_value": "none",
+                "reason": "Detail of a shortcut override.",
+                "effect": "The key, by its character value.",
+                "evidence": "interface code.",
+                "confidence": "code"
+               },
+               "mod": {
+                "type": "bool",
+                "values": "true, false",
+                "default": "false",
+                "applies_to": "app",
+                "documented": "no",
+                "current": "unset",
+                "practical_value": "none",
+                "reason": "Detail of a shortcut override.",
+                "effect": "Modifier: Cmd on macOS, Ctrl elsewhere.",
+                "evidence": "server code; interface code.",
+                "confidence": "code"
+               },
+               "shift": {
+                "type": "bool",
+                "values": "true, false",
+                "default": "false",
+                "applies_to": "app",
+                "documented": "no",
+                "current": "unset",
+                "practical_value": "none",
+                "reason": "Detail of a shortcut override.",
+                "effect": "Modifier: Shift key.",
+                "evidence": "server code; interface code.",
+                "confidence": "code"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      },
+      "linux": {
+       "type": "message PlatformKeybindingOverrides",
+       "values": "{commands}",
+       "default": "unset",
+       "applies_to": "app",
+       "documented": "no",
+       "current": "unset",
+       "practical_value": "none",
+       "reason": "Not used on this Mac.",
+       "effect": "Shortcut overrides used when the app runs on linux.",
+       "evidence": "interface code.",
+       "confidence": "code"
+      },
+      "mac": {
+       "type": "message PlatformKeybindingOverrides",
+       "values": "{commands}",
+       "default": "unset",
+       "applies_to": "app",
+       "documented": "no",
+       "current": "unset",
+       "practical_value": "none",
+       "reason": "Container for keyboard shortcut overrides on this Mac; cosmetic, no effect on how the agent works.",
+       "effect": "Shortcut overrides used when the app runs on mac.",
+       "evidence": "interface code.",
+       "confidence": "code"
+      },
+      "windows": {
+       "type": "message PlatformKeybindingOverrides",
+       "values": "{commands}",
+       "default": "unset",
+       "applies_to": "app",
+       "documented": "no",
+       "current": "unset",
+       "practical_value": "none",
+       "reason": "Not used on this Mac.",
+       "effect": "Shortcut overrides used when the app runs on windows.",
+       "evidence": "interface code.",
+       "confidence": "code"
+      }
+     }
+    },
+    "customThemeSeedsDark": {
+     "type": "message CustomThemeSeeds",
+     "values": "{background, primary, foregroundOverride, primaryForegroundOverride, codeForegroundOverride, preset}",
+     "default": "unset (built-in theme; before the server config arrives the UI uses a local fallback)",
+     "applies_to": "app",
+     "documented": "no",
+     "current": "unset",
+     "practical_value": "none",
+     "reason": "Cosmetic.",
+     "effect": "Custom colour seeds for the app's dark theme. A top-level State.customThemeSeedsDark also exists in the app state.",
+     "evidence": "interface code.",
+     "confidence": "code",
+     "keys": {
+      "background": {
+       "type": "string",
+       "values": "colour string",
+       "default": "unset",
+       "applies_to": "app",
+       "documented": "no",
+       "current": "unset",
+       "practical_value": "none",
+       "reason": "Cosmetic.",
+       "effect": "The background colour seed for the dark theme.",
+       "evidence": "server code; interface code.",
+       "confidence": "inferred"
+      },
+      "codeForegroundOverride": {
+       "type": "string",
+       "values": "colour string",
+       "default": "unset",
+       "applies_to": "app",
+       "documented": "no",
+       "current": "unset",
+       "practical_value": "none",
+       "reason": "Cosmetic.",
+       "effect": "The code text colour override for the dark theme.",
+       "evidence": "server code; interface code.",
+       "confidence": "inferred"
+      },
+      "foregroundOverride": {
+       "type": "string",
+       "values": "colour string",
+       "default": "unset",
+       "applies_to": "app",
+       "documented": "no",
+       "current": "unset",
+       "practical_value": "none",
+       "reason": "Cosmetic.",
+       "effect": "The text colour override for the dark theme.",
+       "evidence": "server code; interface code.",
+       "confidence": "inferred"
+      },
+      "preset": {
+       "type": "string",
+       "values": "preset name",
+       "default": "unset",
+       "applies_to": "app",
+       "documented": "no",
+       "current": "unset",
+       "practical_value": "none",
+       "reason": "Cosmetic.",
+       "effect": "The name of a theme preset for the dark theme.",
+       "evidence": "server code; interface code.",
+       "confidence": "inferred"
+      },
+      "primary": {
+       "type": "string",
+       "values": "colour string",
+       "default": "unset",
+       "applies_to": "app",
+       "documented": "no",
+       "current": "unset",
+       "practical_value": "none",
+       "reason": "Cosmetic.",
+       "effect": "The primary/accent colour seed for the dark theme.",
+       "evidence": "server code; interface code.",
+       "confidence": "inferred"
+      },
+      "primaryForegroundOverride": {
+       "type": "string",
+       "values": "colour string",
+       "default": "unset",
+       "applies_to": "app",
+       "documented": "no",
+       "current": "unset",
+       "practical_value": "none",
+       "reason": "Cosmetic.",
+       "effect": "The text-on-primary colour override for the dark theme.",
+       "evidence": "server code; interface code.",
+       "confidence": "inferred"
+      }
+     }
+    },
+    "customThemeSeedsLight": {
+     "type": "message CustomThemeSeeds",
+     "values": "{background, primary, foregroundOverride, primaryForegroundOverride, codeForegroundOverride, preset}",
+     "default": "unset (built-in theme; before the server config arrives the UI uses a local fallback)",
+     "applies_to": "app",
+     "documented": "no",
+     "current": "unset",
+     "practical_value": "none",
+     "reason": "Cosmetic.",
+     "effect": "Custom colour seeds for the app's light theme. A top-level State.customThemeSeedsLight also exists in the app state.",
+     "evidence": "interface code.",
+     "confidence": "code",
+     "keys": {
+      "background": {
+       "type": "string",
+       "values": "colour string",
+       "default": "unset",
+       "applies_to": "app",
+       "documented": "no",
+       "current": "unset",
+       "practical_value": "none",
+       "reason": "Cosmetic.",
+       "effect": "The background colour seed for the light theme.",
+       "evidence": "server code; interface code.",
+       "confidence": "inferred"
+      },
+      "codeForegroundOverride": {
+       "type": "string",
+       "values": "colour string",
+       "default": "unset",
+       "applies_to": "app",
+       "documented": "no",
+       "current": "unset",
+       "practical_value": "none",
+       "reason": "Cosmetic.",
+       "effect": "The code text colour override for the light theme.",
+       "evidence": "server code; interface code.",
+       "confidence": "inferred"
+      },
+      "foregroundOverride": {
+       "type": "string",
+       "values": "colour string",
+       "default": "unset",
+       "applies_to": "app",
+       "documented": "no",
+       "current": "unset",
+       "practical_value": "none",
+       "reason": "Cosmetic.",
+       "effect": "The text colour override for the light theme.",
+       "evidence": "server code; interface code.",
+       "confidence": "inferred"
+      },
+      "preset": {
+       "type": "string",
+       "values": "preset name",
+       "default": "unset",
+       "applies_to": "app",
+       "documented": "no",
+       "current": "unset",
+       "practical_value": "none",
+       "reason": "Cosmetic.",
+       "effect": "The name of a theme preset for the light theme.",
+       "evidence": "server code; interface code.",
+       "confidence": "inferred"
+      },
+      "primary": {
+       "type": "string",
+       "values": "colour string",
+       "default": "unset",
+       "applies_to": "app",
+       "documented": "no",
+       "current": "unset",
+       "practical_value": "none",
+       "reason": "Cosmetic.",
+       "effect": "The primary/accent colour seed for the light theme.",
+       "evidence": "server code; interface code.",
+       "confidence": "inferred"
+      },
+      "primaryForegroundOverride": {
+       "type": "string",
+       "values": "colour string",
+       "default": "unset",
+       "applies_to": "app",
+       "documented": "no",
+       "current": "unset",
+       "practical_value": "none",
+       "reason": "Cosmetic.",
+       "effect": "The text-on-primary colour override for the light theme.",
+       "evidence": "server code; interface code.",
+       "confidence": "inferred"
+      }
+     }
+    },
+    "dictationLanguages": {
+     "type": "message DictationLanguagesConfig",
+     "values": "{languageCodes}",
+     "default": "unset (browser languages when the rework flag is on, else none)",
+     "applies_to": "app",
+     "documented": "no",
+     "current": "unset",
+     "practical_value": "none",
+     "reason": "Voice input preference, unrelated to the owner's goals.",
+     "effect": "Languages the app's voice dictation transcribes.",
+     "evidence": "interface code.",
+     "confidence": "code",
+     "keys": {
+      "languageCodes": {
+       "type": "repeated string",
+       "values": "BCP 47 language codes (trimmed, lower-cased, de-duplicated)",
+       "default": "empty",
+       "applies_to": "app",
+       "documented": "no",
+       "current": "unset",
+       "practical_value": "none",
+       "reason": "Voice input preference.",
+       "effect": "The list of dictation language codes.",
+       "evidence": "interface code.",
+       "confidence": "code"
+      }
+     }
+    },
+    "disableDefaultCustomizations": {
+     "type": "bool (proto3 optional)",
+     "values": "true, false",
+     "default": "false (default customizations included)",
+     "applies_to": "both",
+     "documented": "no",
+     "current": "unset",
+     "practical_value": "none",
+     "reason": "Did nothing in a live CLI test; the eight shadow stubs or a skills.json exclude are the working ways to hide built-in skills.",
+     "effect": "Sets an internal shared-config option (the inverse of this value) that nothing reads; built-in skills are mounted by a separate path. With it set to true and the stubs moved aside, the CLI still listed every built-in skill and the first call cost the same (11,848 vs 11,844 tokens).",
+     "evidence": "server code; CLI code; live CLI run 2026-11-27 (run K4, experiments/LOG.md).",
+     "confidence": "live"
+    },
+    "enableAdc": {
+     "type": "bool (proto3 optional)",
+     "values": "true, false",
+     "default": "false",
+     "applies_to": "both",
+     "documented": "https://antigravity.google/docs/enterprise.md (ADC section: set \"enableAdc\": true in ~/.gemini/config/config.json for the App and IDE)",
+     "current": "unset",
+     "practical_value": "none",
+     "reason": "Would replace the personal Google sign-in with ADC and break it here.",
+     "effect": "Switches sign-in to Google Cloud Application Default Credentials (business/headless use). The env vars AGY_ADC_AUTH=true or AGY_CDE_SEAMLESS_AUTH=true do the same; otherwise config.json userSettings.enableAdc is read.",
+     "evidence": "CLI code; docs.",
+     "confidence": "code"
+    },
+    "enableNotificationsForSpecialEvents": {
+     "type": "bool (proto3 optional)",
+     "values": "true, false",
+     "default": "true",
+     "applies_to": "app",
+     "documented": "no",
+     "current": "false",
+     "practical_value": "mid",
+     "reason": "Helps notice pending approvals in the app, a real but situational convenience that does not change context or permissions.",
+     "effect": "System notifications when the agent needs your action or finishes (Settings > General, 'Enable notifications for agent'). Turning it on asks the OS for notification permission and reverts if refused.",
+     "evidence": "interface code.",
+     "confidence": "code"
+    },
+    "enableSoundsForSpecialEvents": {
+     "type": "bool (proto3 optional)",
+     "values": "true, false",
+     "default": "false",
+     "applies_to": "app",
+     "documented": "no",
+     "current": "unset",
+     "practical_value": "none",
+     "reason": "Cosmetic.",
+     "effect": "Plays a sound when the agent finishes or needs input, at agentSoundVolume; also needs the enable-notifications-settings flag.",
+     "evidence": "interface code.",
+     "confidence": "code"
+    },
+    "enableTerminalSandbox": {
+     "type": "bool (proto3 optional)",
+     "values": "true, false",
+     "default": "Seeded at load if unset: true, false for Google employees",
+     "applies_to": "app",
+     "documented": "Only as a CLI settings.json key (docs/sandbox.md, docs/settings.md); the config.json key is undocumented",
+     "current": "true",
+     "practical_value": "mid",
+     "reason": "Under the updated permission system on this account the Auto preset is what sandboxes app commands; this key only matters for the previous system, the V2 grants migration and as a fallback. Leave it true.",
+     "effect": "Terminal sandbox switch for the previous permission system (business accounts) and the fallback when a project sets no sandboxMode. Under the updated permission system the permission preset decides whether the sandbox is used. It also feeds the permission-grants V2 migration and view (which rewrites grants differently with the sandbox on). The CLI ignores this key and uses its own enableTerminalSandbox/agentMode. The CLI ignores this key (checked live): it keeps its own enableTerminalSandbox in ~/.gemini/antigravity-cli/settings.json.",
+     "evidence": "server code; CLI code.",
+     "confidence": "code"
+    },
+    "fontSize": {
+     "type": "int32 (proto3 optional)",
+     "values": "12, 14, 16",
+     "default": "14 (falls back to localStorage jetski.fontSize)",
+     "applies_to": "app",
+     "documented": "no",
+     "current": "unset",
+     "practical_value": "none",
+     "reason": "Cosmetic.",
+     "effect": "Interface font size in the app; values outside 12, 14, 16 are ignored.",
+     "evidence": "interface code.",
+     "confidence": "code"
+    },
+    "gcpRegion": {
+     "type": "string (proto3 optional)",
+     "values": "global, us, eu",
+     "default": "empty",
+     "applies_to": "app",
+     "documented": "Indirectly: docs/enterprise.md describes choosing the location at business sign-in",
+     "current": "unset",
+     "practical_value": "none",
+     "reason": "Business-account only.",
+     "effect": "Gemini Enterprise region (shown as enterpriseGcpProjectRegion in the app's business settings). No server-side reader found for this field in 2.36.0.",
+     "evidence": "server code; interface code.",
+     "confidence": "code"
+    },
+    "globalPermissionGrants": {
+     "type": "message PermissionGrantsConfig",
+     "values": "{allow, deny, ask}",
+     "default": "empty lists",
+     "applies_to": "both",
+     "documented": "https://antigravity.google/docs/permissions.md (rule syntax; the config.json location is not named)",
+     "current": "allow: 12 rules; deny, ask: unset",
+     "practical_value": "high",
+     "reason": "The main lever for fewer prompts and for what the sandbox can reach, in both app and CLI.",
+     "effect": "Global permission rules for the agent, as action(target) strings. Project grants are merged on top. The CLI merges these with its own settings.json permissions and can write 'always allow' choices here. The V2 grants migration rewrites them once (permissionGrantsV2Migrated) based on the sandbox setting.",
+     "evidence": "server code; interface code; CLI code; read_url and read_file rules widen the sandbox (reference/HARNESS.md, \"Sandbox, network and permissions\").",
+     "confidence": "code",
+     "keys": {
+      "allow": {
+       "type": "repeated string",
+       "values": "action(target) rules: command(...), read_file(...), write_file(...), read_url(...), execute_url(...), download_url(...), mcp(server/tool); unsandboxed(...) is for business accounts only",
+       "default": "empty",
+       "applies_to": "both",
+       "documented": "https://antigravity.google/docs/permissions.md",
+       "current": "[mcp(search-scrape/scrape), mcp(search-scrape/*), command(gh), command(git push), command(git fetch), command(git pull), read_file(~/projects2), read_file(~/projects), command(curl), command(npm install), command(cargo fetch), read_url(*)]",
+       "practical_value": "high",
+       "reason": "Already tuned here; each rule removes a class of prompts.",
+       "effect": "Actions that run without asking. read_url(domain) also joins the sandbox network allowlist (through the sandbox proxy; localhost stays blocked whatever the grant), and read_file(path) mounts that path read-only inside the sandbox (write_file mounts it read-write).",
+       "evidence": "code; docs; runs W1, P1, S1 to S3 (experiments/LOG.md).",
+       "confidence": "code"
+      },
+      "ask": {
+       "type": "repeated string",
+       "values": "action(target) rules",
+       "default": "empty",
+       "applies_to": "both",
+       "documented": "https://antigravity.google/docs/permissions.md",
+       "current": "unset",
+       "practical_value": "high",
+       "reason": "With the AUTO preset and broad allow rules in use, ask rules are the way to force a prompt on specific risky commands in both app and CLI, a permission lever this user would act on.",
+       "effect": "Actions that always prompt, even if a preset or broader allow rule would let them run.",
+       "evidence": "interface code.",
+       "confidence": "docs"
+      },
+      "deny": {
+       "type": "repeated string",
+       "values": "action(target) rules",
+       "default": "empty",
+       "applies_to": "both",
+       "documented": "https://antigravity.google/docs/permissions.md",
+       "current": "unset",
+       "practical_value": "high",
+       "reason": "Hard block on tools or commands the owner never wants run.",
+       "effect": "Actions that are always blocked, in every mode.",
+       "evidence": "server code; docs.",
+       "confidence": "docs"
+      }
+     }
+    },
+    "internetAccessPolicy": {
+     "type": "enum AgentSettingPolicy",
+     "values": "AGENT_SETTING_POLICY_UNSPECIFIED, _ALLOW, _ASK, _DENY",
+     "default": "ASK",
+     "applies_to": "app",
+     "documented": "no",
+     "current": "unset",
+     "practical_value": "none",
+     "reason": "Forced to ASK at load; internet access is shaped by read_url grants instead.",
+     "effect": "User-level fallback for the previous system's internet access policy (a project's internetPolicy wins). The value in the file has no effect: every load overwrites it with ASK in memory.",
+     "evidence": "server code.",
+     "confidence": "code"
+    },
+    "nonWorkspaceFileAccessPolicy": {
+     "type": "string enum (AgentSettingPolicy)",
+     "values": "AGENT_SETTING_POLICY_UNSPECIFIED, AGENT_SETTING_POLICY_ALLOW, AGENT_SETTING_POLICY_ASK, AGENT_SETTING_POLICY_DENY",
+     "default": "UNSPECIFIED; the permission presets write ASK (Turbo writes ALLOW)",
+     "applies_to": "app",
+     "documented": "docs/agent-settings.md describes non-workspace access in the UI; the key is not documented",
+     "current": "AGENT_SETTING_POLICY_ASK",
+     "practical_value": "mid",
+     "reason": "Nominally the outside-workspace file switch, but the preset rewrites it and under Auto it produced no prompt for an outside read (O1). Use read_file/write_file allow, ask or deny rules for real control.",
+     "effect": "Stored policy for agent file access outside the workspace folders: allow, ask or deny. A project setting overrides it; the global value is the fallback. The app's permission presets rewrite it (Request Review, Default and Auto set ASK, Turbo sets ALLOW), and an admin outsideWorkspaceFileAccessPolicy can clamp it. Under Auto it did not cause a prompt: a read of /etc/hosts ran unprompted with ASK set (run O1), and Auto's autorun can auto-approve outside-workspace edits. The CLI ignores it.",
+     "evidence": "server code; interface code; CLI code.",
+     "confidence": "code"
+    },
+    "orchestratorExecutorModel": {
+     "type": "string enum (Model)",
+     "values": "Gemini 4 Hydrogen (default) or Claude Sonnet 5.5, each thinking level its own Model enum value, from the executors list of the orchestrator-model-roles flag.",
+     "default": "UNSPECIFIED: Gemini 4 Hydrogen (High). gemini-flash-worker-agy is the server fallback's internal id for it.",
+     "applies_to": "app",
+     "documented": "docs/models.md#orchestrator and docs/settings.md (Settings > Models > Orchestrator Settings, Google AI Pro and Ultra only); key not documented",
+     "current": "unset",
+     "practical_value": "mid",
+     "reason": "The only persistent way to move execution to Sonnet 5.5 and the Claude quota group, useful when Gemini quota runs out or Hydrogen edits keep failing; otherwise leave unset.",
+     "effect": "Executor model for the app's Orchestrator conversations: it does the token-heavy tool calls, so a cheap executor is where Orchestrator saves quota. Choosing Sonnet 5.5 moves execution to the Claude and GPT quota group. Read only when Orchestrator is selected. The CLI ignores it: its executor is fixed to Hydrogen and orchestrator.executor is its own key.",
+     "evidence": "server code; interface code.",
+     "confidence": "code"
+    },
+    "orchestratorModel": {
+     "type": "string enum (Model)",
+     "values": "Available models in the orchestrators list of the orchestrator-model-roles flag: Gemini 4 Neon, Carbon, Argon and Claude Opus 5.5, each thinking level its own Model enum value. A stored value not among the current options counts as UNSPECIFIED.",
+     "default": "UNSPECIFIED: the server default (docs: Gemini 4 Neon on Pro/Ultra; the server's synthesized gemini-pro-orchestrator fallback and Enterprise use Gemini 4 Carbon High).",
+     "applies_to": "app",
+     "documented": "docs/models.md#orchestrator; key not documented",
+     "current": "unset",
+     "practical_value": "mid",
+     "reason": "A real quality and quota choice, but hovering Orchestrator in the picker does the same per conversation, so a persistent default is rarely needed; leave unset.",
+     "effect": "Default planner for Orchestrator conversations in the app (local conversations only). Orchestrator is an entry in the model picker: one conversation uses a planner, which reads, plans and answers, and an executor, which searches, edits, builds and tests and hands back when verification fails twice. It is one agent, not subagents or swarm. Read only when Orchestrator is the selected model; hovering Orchestrator in the picker overrides the planner for one conversation. Pro/Ultra plans only (this account lists Orchestrator (Neon), (Carbon) and (Argon)). The CLI uses its own orchestrator.planner instead.",
+     "evidence": "server code; interface code.",
+     "confidence": "code"
+    },
+    "permissionGrantsV2Migrated": {
+     "type": "bool (proto3 optional)",
+     "values": "true, false",
+     "default": "false: the grants v2 migration runs",
+     "applies_to": "both",
+     "documented": "no",
+     "current": "true",
+     "practical_value": "none",
+     "reason": "Internal bookkeeping; clearing it would only re-run the migration.",
+     "effect": "Marker that the one-time migration of old allow/deny command lists into globalPermissionGrants (permissions v2) has run. Both app and CLI read it.",
+     "evidence": "server code.",
+     "confidence": "code"
+    },
+    "permissionPreset": {
+     "type": "string enum (AgentPermissionPreset)",
+     "values": "AGENT_PERMISSION_PRESET_UNSPECIFIED, _DEFAULT (1), _REQUEST_REVIEW (2), _TURBO (3), _VETTED (4), _NONE (5), _AUTO (6); the UI offers request_review, default, auto, turbo",
+     "default": "UNSPECIFIED: derived from autoExecutionPolicy; new users may be seeded to AUTO when flags enroll-new-users-in-auto-mode, permission-v2 and enable-auto-permission-preset are on",
+     "applies_to": "app",
+     "documented": "docs/agent-settings.md (Permission Preset: Request Review, Default, Auto, Turbo); docs/reference/settings/ADMIN_SETTINGS.md in the repo for the admin ceiling",
+     "current": "AGENT_PERMISSION_PRESET_AUTO",
+     "practical_value": "high",
+     "reason": "The main switch for how often the app agent asks before running commands and edits.",
+     "effect": "Global permission preset of the app. Choosing one also writes enableTerminalSandbox, autoExecutionPolicy and nonWorkspaceFileAccessPolicy (Auto: sandbox on, AUTO execution, ASK outside workspace). A project preset overrides it and an admin permissionPreset caps it. At read time a stored AUTO becomes DEFAULT if flag enable-auto-permission-preset is off, and VETTED if auto-mode-permission-preset is 'vetted'. The CLI ignores it and uses toolPermission/agentMode.",
+     "evidence": "server code; interface code; CLI code; docs.",
+     "confidence": "code"
+    },
+    "planningMode": {
+     "type": "string enum (PlanningMode), deprecated",
+     "values": "PLANNING_MODE_UNSPECIFIED, PLANNING_MODE_OFF, PLANNING_MODE_ON",
+     "default": "UNSPECIFIED",
+     "applies_to": "unknown",
+     "documented": "no",
+     "current": "unset",
+     "practical_value": "none",
+     "reason": "Deprecated field with no live reader found.",
+     "effect": "Old global planning-mode toggle. The field is deprecated and the UI no longer reads userSettings.planningMode.",
+     "evidence": "code.",
+     "confidence": "code"
+    },
+    "queuedMessageDeliveryStrategy": {
+     "type": "string enum (MessageDeliveryStrategy)",
+     "values": "MESSAGE_DELIVERY_STRATEGY_UNSPECIFIED, MESSAGE_DELIVERY_STRATEGY_NEXT_INVOCATION (Send Immediately), MESSAGE_DELIVERY_STRATEGY_WHEN_IDLE (Queue)",
+     "default": "UNSPECIFIED: Queue, or Send Immediately when the flag enable-send-immediately-by-default is on",
+     "applies_to": "app",
+     "documented": "docs/settings.md documents only the CLI's queuedMessages; this key is not documented",
+     "current": "unset",
+     "practical_value": "mid",
+     "reason": "Changes whether follow-up messages interrupt a running app turn, a workflow preference rather than a context or permission control.",
+     "effect": "What happens to a message sent while the agent is working in the app: queue until the turn ends, or deliver at the next model invocation. A one-time migration clears a saved WHEN_IDLE back to UNSPECIFIED, so an explicit Queue choice can be reset to the flag default.",
+     "evidence": "interface code; CLI code.",
+     "confidence": "code"
+    },
+    "remoteControlEnabled": {
+     "type": "bool (proto3 optional)",
+     "values": "true, false",
+     "default": "false (off)",
+     "applies_to": "app",
+     "documented": "docs/remote-control.md (Enable Remote Control toggle in the app)",
+     "current": "unset",
+     "practical_value": "none",
+     "reason": "Off is already the safe value and this one-Mac user has no reason to turn on remote driving.",
+     "effect": "Turns on Remote Control for the app, which opens a connection so conversations can be driven from the companion website on another device. An admin featureControls.remoteControlEnabled can forbid it.",
+     "evidence": "server code; interface code.",
+     "confidence": "code"
+    },
+    "remoteControlHostname": {
+     "type": "string (proto3 optional)",
+     "values": "any string",
+     "default": "generated on first start",
+     "applies_to": "app",
+     "documented": "docs/remote-control.md (Nickname; names remoteControlHostname as the app's entry)",
+     "current": "<this Mac's generated host name>",
+     "practical_value": "none",
+     "reason": "Only a display name for Remote Control, which is off here.",
+     "effect": "Nickname shown for this app instance on the Remote Control website. Changing it restarts the connection. The CLI uses cliRemoteControlHostname instead.",
+     "evidence": "server code; interface code.",
+     "confidence": "code"
+    },
+    "sandboxEnabledAtV2Migration": {
+     "type": "bool (proto3 optional)",
+     "values": "true, false",
+     "default": "unset",
+     "applies_to": "both",
+     "documented": "no",
+     "current": "true",
+     "practical_value": "none",
+     "reason": "Internal migration bookkeeping.",
+     "effect": "Records whether the terminal sandbox was on when the grants v2 migration ran, so the migration can pick matching grants.",
+     "evidence": "server code; CLI code.",
+     "confidence": "code"
+    },
+    "sandboxProxy": {
+     "type": "object (UserSettings.SandboxProxy)",
+     "values": "{http:{address,certFile,username,password}}",
+     "default": "unset: the built-in sandbox proxy",
+     "applies_to": "app",
+     "documented": "CLI equivalent documented in docs/sandbox.md and schemas/v1/settings.json (sandboxProxy); the userSettings key is not documented",
+     "current": "unset",
+     "practical_value": "none",
+     "reason": "Only matters with a self-run filtering proxy, which this setup does not have, so it is realistically never touched.",
+     "effect": "Routes network traffic of sandboxed terminal commands in the app through your own HTTP proxy instead of the built-in one. Applies only while the terminal sandbox is on, and the proxy then has to enforce read_url rules.",
+     "evidence": "server code; CLI code.",
+     "confidence": "code",
+     "keys": {
+      "http": {
+       "type": "object (UserSettings.SandboxProxy.Http)",
+       "values": "address, certFile, username, password",
+       "default": "unset",
+       "applies_to": "app",
+       "documented": "see sandboxProxy",
+       "current": "unset",
+       "practical_value": "none",
+       "reason": "Sub-part of sandboxProxy, which this setup does not use.",
+       "effect": "HTTP proxy definition for the sandbox proxy.",
+       "evidence": "server code.",
+       "confidence": "code",
+       "keys": {
+        "address": {
+         "type": "string",
+         "values": "host:port",
+         "default": "unset",
+         "applies_to": "app",
+         "documented": "CLI schema $defs.sandboxProxy.http.address",
+         "current": "unset",
+         "practical_value": "none",
+         "reason": "Only for routing sandboxed traffic through a corporate-style HTTP proxy, which this personal single-Mac setup does not use.",
+         "effect": "Proxy host and port. Goes with certFile.",
+         "evidence": "CLI code; published schema.",
+         "confidence": "code"
+        },
+        "certFile": {
+         "type": "string",
+         "values": "path to a CA certificate",
+         "default": "unset",
+         "applies_to": "app",
+         "documented": "CLI schema $defs.sandboxProxy.http.certFile",
+         "current": "unset",
+         "practical_value": "none",
+         "reason": "Companion to the proxy address; with no proxy in use there is nothing to trust.",
+         "effect": "CA certificate of the proxy that the sandbox trusts. Goes with address.",
+         "evidence": "code.",
+         "confidence": "code"
+        },
+        "password": {
+         "type": "string",
+         "default": "unset",
+         "applies_to": "app",
+         "documented": "CLI schema $defs.sandboxProxy.http.password",
+         "current": "unset",
+         "practical_value": "none",
+         "reason": "Proxy credential for a proxy this user does not run; note only that it would be stored in plain text.",
+         "effect": "Proxy password, stored in plain text in config.json. Goes with username.",
+         "evidence": "code.",
+         "confidence": "code"
+        },
+        "username": {
+         "type": "string",
+         "default": "unset",
+         "applies_to": "app",
+         "documented": "CLI schema $defs.sandboxProxy.http.username",
+         "current": "unset",
+         "practical_value": "none",
+         "reason": "Proxy user name for a proxy this user does not run.",
+         "effect": "Proxy user name. Goes with password.",
+         "evidence": "code.",
+         "confidence": "code"
+        }
+       }
+      }
+     }
+    },
+    "screenReaderMode": {
+     "type": "bool (proto3 optional)",
+     "values": "true, false",
+     "default": "false (falls back to a local screenReaderMode preference)",
+     "applies_to": "app",
+     "documented": "no",
+     "current": "unset",
+     "practical_value": "none",
+     "reason": "Accessibility display option; no effect on agents.",
+     "effect": "Optimizes the app interface and terminal output for screen readers (Settings > Appearance > Accessibility).",
+     "evidence": "interface code.",
+     "confidence": "code"
+    },
+    "shellSetupScript": {
+     "type": "string (proto3 optional)",
+     "values": "shell code",
+     "default": "empty: no setup script",
+     "applies_to": "app",
+     "documented": "no",
+     "current": "unset",
+     "practical_value": "mid",
+     "reason": "Could set PATH or env for app agent commands once, but the Settings row is hidden on this account, it is untested live, and the owner's shell problems are already solved with read_file grants.",
+     "effect": "Global shell script run before every command the agent executes in the app (the server appends ';' and puts it in RunCommandToolConfig.ShellSetupScript). A non-empty project shellSetupScript wins; otherwise this global value is used. The Settings row (Settings > General > Terminal > Command setup script) is only shown when the interface feature commandSetupScript is on, which the external build enables only for the 'google' user cohort, so on this account it is hidden and must be set in config.json directly. The CLI never uses it.",
+     "evidence": "server code; interface code; CLI code.",
+     "confidence": "code"
+    },
+    "terminalPlacement": {
+     "type": "string enum (TerminalPlacement)",
+     "values": "TERMINAL_PLACEMENT_UNSPECIFIED, TERMINAL_PLACEMENT_AUX_PANE (Side Panel), TERMINAL_PLACEMENT_BOTTOM_PANEL",
+     "default": "UNSPECIFIED: side panel",
+     "applies_to": "app",
+     "documented": "no",
+     "current": "unset",
+     "practical_value": "none",
+     "reason": "Cosmetic layout choice.",
+     "effect": "Where terminal sessions appear in the app window. Shown only when the flag enable-bottom-terminal-panel is on.",
+     "evidence": "interface code.",
+     "confidence": "code"
+    },
+    "themeMode": {
+     "type": "string enum (ThemeMode)",
+     "values": "THEME_MODE_UNSPECIFIED, THEME_MODE_DARK, THEME_MODE_LIGHT, THEME_MODE_INHERIT",
+     "default": "UNSPECIFIED, treated as DARK by the UI",
+     "applies_to": "app",
+     "documented": "no",
+     "current": "unset",
+     "practical_value": "none",
+     "reason": "Cosmetic.",
+     "effect": "Light, dark or follow-system theme of the app.",
+     "evidence": "interface code.",
+     "confidence": "code"
+    },
+    "useAiCredits": {
+     "type": "bool (proto3 optional)",
+     "values": "true, false",
+     "default": "false",
+     "applies_to": "both",
+     "documented": "docs/settings.md documents the CLI's useG1Credits (Use AI Credits); this key is not documented",
+     "current": "false",
+     "practical_value": "mid",
+     "reason": "Does not change context or tools, but it is the switch that decides whether quota overage spends paid credits, worth knowing and kept off.",
+     "effect": "Lets model requests spend Google AI credits after the plan quota runs out (overage). When running inside the CLI, the server first consults the CLI's own settings.",
+     "evidence": "server code; interface code; CLI code.",
+     "confidence": "code"
+    },
+    "verboseAgentChat": {
+     "type": "bool (proto3 optional), deprecated",
+     "values": "true, false",
+     "default": "unset",
+     "applies_to": "unknown",
+     "documented": "no",
+     "current": "unset",
+     "practical_value": "none",
+     "reason": "Deprecated; replaced by verboseConversationSteps.",
+     "effect": "Old toggle for showing every step in agent chat, marked deprecated; the chat renderer takes verboseAgentChat from a context prop, not from userSettings.",
+     "evidence": "code.",
+     "confidence": "code"
+    },
+    "verboseConversationSteps": {
+     "type": "bool (proto3 optional)",
+     "values": "true, false",
+     "default": "false (compact steps)",
+     "applies_to": "app",
+     "documented": "no for the key; docs/settings.md mentions Appearance > Conversation Steps",
+     "current": "false",
+     "practical_value": "none",
+     "reason": "Display only: Verbose shows the model's thinking text while a turn runs; finished turns look the same and the model sees nothing different (run V1, experiments/LOG.md).",
+     "effect": "Shows each step of a conversation in full instead of grouped in the app (Settings > Appearance > Chat > Conversation steps). Display only; the model context is unchanged.",
+     "evidence": "server code; interface code.",
+     "confidence": "code"
+    },
+    "vertexServiceTier": {
+     "type": "string (proto3 optional)",
+     "values": "flex, priority, standard, unspecified",
+     "default": "unset: no header",
+     "applies_to": "both",
+     "documented": "no",
+     "current": "unset",
+     "practical_value": "none",
+     "reason": "No effect on a personal account that does not use Vertex AI.",
+     "effect": "Vertex AI service tier sent as the X-Vertex-AI-LLM-Shared-Request-Type header on model requests. Matters only when requests go to Vertex AI with a Google Cloud project, not with a personal Google sign-in.",
+     "evidence": "code.",
+     "confidence": "code"
+    },
+    "voiceInputDeviceId": {
+     "type": "string (proto3 optional)",
+     "values": "an audio input device id",
+     "default": "empty: system default microphone",
+     "applies_to": "app",
+     "documented": "docs/voice-mode.md (voice settings) does not name the key",
+     "current": "unset",
+     "practical_value": "none",
+     "reason": "Device choice; no agent effect.",
+     "effect": "Microphone used for voice mode and dictation in the app.",
+     "evidence": "interface code.",
+     "confidence": "code"
+    },
+    "voiceName": {
+     "type": "string (proto3 optional)",
+     "values": "a Gemini Live voice name (validated against the app's list)",
+     "default": "empty: default voice",
+     "applies_to": "app",
+     "documented": "docs/voice-mode.md (Settings > General > Voice mode > Voice)",
+     "current": "unset",
+     "practical_value": "none",
+     "reason": "Cosmetic.",
+     "effect": "Voice used by voice mode (Gemini Live).",
+     "evidence": "server code; interface code.",
+     "confidence": "code"
+    },
+    "voiceSpeed": {
+     "type": "double (proto3 optional)",
+     "values": "0.75 to 2",
+     "default": "1",
+     "applies_to": "app",
+     "documented": "docs/voice-mode.md (Voice speed 0.75x to 2x)",
+     "current": "unset",
+     "practical_value": "none",
+     "reason": "Cosmetic.",
+     "effect": "Speaking speed of the agent in voice mode.",
+     "evidence": "interface code.",
+     "confidence": "code"
+    },
+    "voiceVolume": {
+     "type": "int32 (proto3 optional)",
+     "values": "0 to 100",
+     "default": "100",
+     "applies_to": "app",
+     "documented": "docs/voice-mode.md (Volume slider)",
+     "current": "0",
+     "practical_value": "none",
+     "reason": "Cosmetic.",
+     "effect": "Volume of the agent's voice in voice mode; 0 here mutes it.",
+     "evidence": "interface code.",
+     "confidence": "code"
+    }
+   }
+  },
+  "conversationGroups": {
+   "type": "object {groups: map id -> ConversationGroupConfig}",
+   "default": "Absent: no custom sidebar groups",
+   "applies_to": "app",
+   "documented": "no",
+   "current": "unset",
+   "practical_value": "none",
+   "reason": "Cosmetic sidebar layout.",
+   "effect": "User-made conversation groups in the app sidebar.",
+   "evidence": "server code; CLI code.",
+   "confidence": "code",
+   "keys": {
+    "groups": {
+     "keys": {
+      "<id>": {
+       "keys": {
+        "conversationIds": {
+         "type": "string[]",
+         "applies_to": "app",
+         "documented": "no",
+         "current": "unset",
+         "practical_value": "none",
+         "reason": "Cosmetic.",
+         "effect": "Conversations in the group.",
+         "evidence": "code.",
+         "confidence": "code"
+        },
+        "name": {
+         "type": "string",
+         "applies_to": "app",
+         "documented": "no",
+         "current": "unset",
+         "practical_value": "none",
+         "reason": "Cosmetic.",
+         "effect": "Display name of a sidebar group.",
+         "evidence": "code.",
+         "confidence": "code"
+        },
+        "sortMode": {
+         "type": "string enum",
+         "values": "CONVERSATION_GROUP_SORT_MODE_CUSTOM | _LAST_UPDATED | _DATE_CREATED | _LAST_USER_PROMPT",
+         "default": "Unspecified",
+         "applies_to": "app",
+         "documented": "no",
+         "current": "unset",
+         "practical_value": "none",
+         "reason": "Cosmetic.",
+         "effect": "How conversations inside the group are ordered.",
+         "evidence": "code.",
+         "confidence": "code"
+        },
+        "sortOrder": {
+         "type": "int32",
+         "applies_to": "app",
+         "documented": "no",
+         "current": "unset",
+         "practical_value": "none",
+         "reason": "Cosmetic.",
+         "effect": "Position of the group in the sidebar.",
+         "evidence": "code.",
+         "confidence": "code"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "plugins": {
+   "type": "object (map plugin dir name -> PluginUserConfig)",
+   "default": "Absent: each plugin follows its plugin.json \"disabled\" flag",
+   "applies_to": "both",
+   "documented": "plugins.md (bundled and live): \"Turning Plugins On and Off\"",
+   "current": "{\"swarm\": {\"enabled\": false}}",
+   "practical_value": "none",
+   "reason": "The container itself does nothing; its enabled field (rated high) is what matters.",
+   "effect": "Per-plugin user state keyed by plugin directory name. Written by the settings UI, agy plugin enable/disable and agy plugin install.",
+   "evidence": "server code; CLI code.",
+   "confidence": "code",
+   "keys": {
+    "<name>": {
+     "keys": {
+      "bundle": {
+       "keys": {
+        "excludedPlugins": {
+         "type": "object (map plugin id -> bool)",
+         "default": "Absent: every member of a bundle loads",
+         "applies_to": "both",
+         "documented": "no",
+         "current": "unset",
+         "practical_value": "none",
+         "reason": "No bundle plugins installed; the app writes it from its install dialog.",
+         "effect": "For a bundle plugin, marks member plugins the user left out.",
+         "evidence": "interface code.",
+         "confidence": "code"
+        }
+       }
+      },
+      "enabled": {
+       "type": "bool",
+       "values": "true | false",
+       "default": "Absent: plugin.json \"disabled\" decides (most plugins on)",
+       "applies_to": "both",
+       "documented": "build-plugins.md: manifest `disabled` sets only the first-install state and 'User enable or disable choices take precedence'",
+       "current": "swarm: false",
+       "practical_value": "mid",
+       "reason": "The user switch that turns a whole plugin off in both app and CLI, but the one use here (swarm) removed nothing measurable, because the native swarm tool stays, and no third-party plugins are installed.",
+       "effect": "Turns a plugin and all its bundled skills, rules, hooks, MCP servers, agents and sidecars on or off. Overrides the plugin manifest.",
+       "evidence": "server code; CLI code; docs; swarm plugin hidden but the native swarm tool stays (run PL0, experiments/LOG.md).",
+       "confidence": "code"
+      },
+      "installDir": {
+       "type": "string (path)",
+       "default": "Absent: default plugin folder",
+       "applies_to": "both",
+       "documented": "no",
+       "current": "unset",
+       "practical_value": "none",
+       "reason": "Install bookkeeping.",
+       "effect": "Where an installed plugin was unpacked.",
+       "evidence": "interface code.",
+       "confidence": "code"
+      },
+      "installedFrom": {
+       "type": "object {marketplace, id, version, bundleIds[]}",
+       "default": "Absent for local or built-in plugins",
+       "applies_to": "both",
+       "documented": "no",
+       "current": "unset",
+       "practical_value": "none",
+       "reason": "Install bookkeeping written by the app; nothing installed from a marketplace here.",
+       "effect": "Records which marketplace entry and version a plugin was installed from, used for updates and bundle matching in the UI.",
+       "evidence": "server code; interface code.",
+       "confidence": "code"
+      },
+      "installProvenance": {
+       "keys": {
+        "installedAt": {
+         "type": "timestamp",
+         "applies_to": "both",
+         "documented": "no",
+         "current": "unset",
+         "practical_value": "none",
+         "reason": "Bookkeeping.",
+         "effect": "Install time of a plugin.",
+         "evidence": "code.",
+         "confidence": "code"
+        }
+       }
+      },
+      "mcp": {
+       "keys": {
+        "<server>": {
+         "keys": {
+          "variables": {
+           "type": "object (map variable name -> string)",
+           "default": "Absent: a ${X} placeholder in that plugin server stays literal",
+           "applies_to": "both",
+           "documented": "no (only in the built-in migrate-agent-settings skill text)",
+           "current": "unset",
+           "practical_value": "none",
+           "reason": "Filled by the app's plugin setup form only for plugin MCP servers that take placeholders, and none are installed here.",
+           "effect": "Values the user enters on a plugin page for ${X} placeholders declared in the plugin server's mcp_config \"variables\" list. Plugin MCP configs do not expand OS environment variables.",
+           "evidence": "server code.",
+           "confidence": "code"
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "sidecars": {
+   "type": "object (map sidecar id -> SidecarUserConfig)",
+   "default": "Absent: no sidecar or automation runs",
+   "applies_to": "app",
+   "documented": "sidecars.md (live): \"User configuration (config.json)\"",
+   "current": "{\"swarm/swarm_board\": {...}}",
+   "practical_value": "none",
+   "reason": "Container only, written by the app; no sidecar or automation is enabled on this Mac.",
+   "effect": "Per-sidecar user state; ids are the sidecar folder name, or <plugin>/<sidecar> for plugin sidecars.",
+   "evidence": "server code; CLI code.",
+   "confidence": "code",
+   "keys": {
+    "<id>": {
+     "keys": {
+      "allProjects": {
+       "type": "bool",
+       "values": "true | false",
+       "default": "Absent: scoped to projectId",
+       "applies_to": "app",
+       "documented": "no",
+       "current": "unset",
+       "practical_value": "none",
+       "reason": "Scope switch for an automation, set from the UI; no automations are used here.",
+       "effect": "Alternative to projectId in the same oneof: the sidecar works across all projects. Set from the UI.",
+       "evidence": "interface code.",
+       "confidence": "code"
+      },
+      "argumentValues": {
+       "type": "object (map key -> string)",
+       "default": "Absent: automation arguments unset, ${key} placeholders unresolved",
+       "applies_to": "app",
+       "documented": "no (sidecars.md documents the sidecar.json \"arguments\" side only)",
+       "current": "unset",
+       "practical_value": "none",
+       "reason": "Holds argument values for automations, which the app writes when one is enabled; none are used here.",
+       "effect": "Values the user gave for an automation's declared arguments when turning it on; substituted into ${key} in the prompt and workspace_uris.",
+       "evidence": "code.",
+       "confidence": "code"
+      },
+      "enabled": {
+       "type": "bool",
+       "values": "true | false",
+       "default": "Absent: off (docs: \"Sidecars are disabled unless you explicitly enable them\")",
+       "applies_to": "app",
+       "documented": "sidecars.md",
+       "current": "unset (swarm/swarm_board entry has no enabled)",
+       "practical_value": "mid",
+       "reason": "It is the switch that starts or stops an unattended background agent, which matters for privacy and quota, but no automation is in use here.",
+       "effect": "Starts or stops a background sidecar process or scheduled automation managed by the app.",
+       "evidence": "code.",
+       "confidence": "code"
+      },
+      "projectId": {
+       "type": "string (project UUID)",
+       "default": "Absent: agentapi new-conversation fails for that sidecar; app may create or adopt a managed project",
+       "applies_to": "app",
+       "documented": "sidecars.md",
+       "current": "swarm/swarm_board: \"<uuid>\"",
+       "practical_value": "none",
+       "reason": "The app writes this plumbing id itself, and it only matters for an enabled automation, which this user does not run.",
+       "effect": "Project in which agentapi creates conversations for this sidecar. With the sidecar-managed-projects flag the app creates or adopts a project and saves its id here.",
+       "evidence": "code.",
+       "confidence": "code"
+      },
+      "resolvedPermissions": {
+       "type": "object {workspaceUris[], accessGrants[], allowsUserInteractions}",
+       "default": "Absent or {}: no pre-approved grants for the unattended agent",
+       "applies_to": "app",
+       "documented": "no",
+       "current": "swarm/swarm_board: {}",
+       "practical_value": "none",
+       "reason": "The app writes it from sidecar.json agent_permissions, so hand edits are not the lever, and no sidecar is enabled here.",
+       "effect": "The app's resolved copy of a sidecar's agent_permissions (with ${key} filled in). It is synced into the sidecar's project permission grants, so its conversations run those commands, reads, writes, MCP tools or URL reads without asking.",
+       "evidence": "code.",
+       "confidence": "code",
+       "keys": {
+        "accessGrants": {
+         "type": "string[]",
+         "values": "command(...), read_file(...), write_file(...), mcp(server/tool), read_url(host)",
+         "applies_to": "app",
+         "documented": "no (sidecar.json agent_permissions.access_grants is documented)",
+         "current": "unset",
+         "practical_value": "none",
+         "reason": "It is an app-written copy of the sidecar's declared grants and has no effect without an enabled automation.",
+         "effect": "Pre-approved permission grants copied to the sidecar's project.",
+         "evidence": "code.",
+         "confidence": "code"
+        },
+        "allowsUserInteractions": {
+         "type": "bool",
+         "default": "Absent: false",
+         "applies_to": "app",
+         "documented": "no",
+         "current": "unset",
+         "practical_value": "none",
+         "reason": "Only meaningful for a running sidecar; none here.",
+         "effect": "Whether the sidecar's agent may ask the user questions; the built-in swarm_board sidecar.json sets it false.",
+         "evidence": "code.",
+         "confidence": "code"
+        },
+        "workspaceUris": {
+         "type": "string[]",
+         "applies_to": "app",
+         "documented": "no (sidecar.json agent_permissions.workspace_uris is documented)",
+         "current": "unset",
+         "practical_value": "none",
+         "reason": "It is an app-written part of an unattended-agent grant and is unused without an enabled automation.",
+         "effect": "Workspace folders the automation's agent may use.",
+         "evidence": "code.",
+         "confidence": "code"
+        }
+       }
+      },
+      "schemaVersion": {
+       "type": "int32",
+       "values": "0, 1",
+       "default": "Absent: 0",
+       "applies_to": "app",
+       "documented": "no",
+       "current": "swarm/swarm_board: 1",
+       "practical_value": "none",
+       "reason": "Internal bookkeeping.",
+       "effect": "Version of the sidecar user-config format. The UI lists only sidecars whose schemaVersion is at least 1 in one of its views.",
+       "evidence": "interface code; published schema.",
+       "confidence": "code"
+      }
+     }
+    }
+   }
+  },
+  "skills": {
+   "type": "object (map skill name -> SkillUserConfig)",
+   "default": "Absent: no marketplace skill records",
+   "applies_to": "both",
+   "documented": "no",
+   "current": "unset",
+   "practical_value": "none",
+   "reason": "Bookkeeping; no marketplace skills installed.",
+   "effect": "Records skills installed from a marketplace.",
+   "evidence": "server code; CLI code.",
+   "confidence": "code",
+   "keys": {
+    "<name>": {
+     "keys": {
+      "installedFrom": {
+       "type": "object {marketplace, id, version, bundleIds[]}",
+       "applies_to": "both",
+       "documented": "no",
+       "current": "unset",
+       "practical_value": "none",
+       "reason": "Bookkeeping.",
+       "effect": "Marketplace source and version of an installed skill, for updates.",
+       "evidence": "code.",
+       "confidence": "code"
+      }
+     }
+    }
+   }
+  }
+ }
+}

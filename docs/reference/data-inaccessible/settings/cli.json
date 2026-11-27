@@ -1,0 +1,30 @@
+{
+ "path": "~/.gemini/antigravity-cli/settings.json",
+ "about": "Keys of this settings file that are Google-internal only or read by no code in app 2.36.0 and agy 1.5.18. Same record shape as ../../data/settings/cli.json.",
+ "keys": {
+  "enableTelemetry": {
+   "type": "bool (deprecated)",
+   "default": "not read",
+   "applies_to": "cli",
+   "documented": "schema (deprecated); docs/settings?tab=cli (Enable Telemetry is saved with the account)",
+   "current": "unset",
+   "practical_value": "none",
+   "reason": "No effect: the file key is ignored and removed.",
+   "effect": "Not read from settings.json. Telemetry is stored with the account; the CLI deletes this key when it saves the file.",
+   "evidence": "CLI code.",
+   "confidence": "code"
+  },
+  "hooks": {
+   "type": "any (deprecated)",
+   "default": "not read",
+   "applies_to": "cli",
+   "documented": "schema (deprecated); docs/settings?tab=cli ('the CLI keeps a hooks key there but never loads it')",
+   "current": "unset",
+   "practical_value": "none",
+   "reason": "No effect; the owner's agy-guard hooks already live in ~/.gemini/config/hooks.json.",
+   "effect": "Not read from settings.json. Hooks belong in ~/.gemini/config/hooks.json or <workspace>/.agents/hooks.json.",
+   "evidence": "code.",
+   "confidence": "code"
+  }
+ }
+}

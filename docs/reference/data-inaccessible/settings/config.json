@@ -1,0 +1,271 @@
+{
+ "path": "~/.gemini/config/config.json",
+ "about": "Keys of this settings file that are Google-internal only or read by no code in app 2.36.0 and agy 1.5.18. Same record shape as ../../data/settings/config.json.",
+ "keys": {
+  "userSettings": {
+   "keys": {
+    "activeProfile": {
+     "type": "string (proto3 optional)",
+     "default": "unset",
+     "applies_to": "unknown",
+     "documented": "no",
+     "current": "unset",
+     "practical_value": "none",
+     "reason": "Deprecated and unread: no effect.",
+     "effect": "Deprecated. Nothing in the app UI, the server or the CLI reads it.",
+     "evidence": "server code.",
+     "confidence": "code"
+    },
+    "agentEnvironment": {
+     "type": "enum AgentEnvironment",
+     "values": "AGENT_ENVIRONMENT_UNSPECIFIED, AGENT_ENVIRONMENT_LOCAL, AGENT_ENVIRONMENT_BACKGROUND_WORKTREE, AGENT_ENVIRONMENT_BACKGROUND_CITC_WORKSPACE, AGENT_ENVIRONMENT_BACKGROUND_CITC_WORKSPACE_CLONE",
+     "default": "unset (UI treats 0 as no saved choice)",
+     "applies_to": "app",
+     "documented": "no",
+     "current": "unset",
+     "practical_value": "none",
+     "reason": "The live choice lives in appState; this key is a dead copy.",
+     "effect": "Not read from userSettings. The app's new-conversation Local/Worktree choice is saved as appState.agentEnvironment, so this userSettings copy has no effect.",
+     "evidence": "interface code.",
+     "confidence": "code"
+    },
+    "allowAgentAccessGitignoreFiles": {
+     "type": "bool (proto3 optional)",
+     "values": "true, false",
+     "default": "unset",
+     "applies_to": "unknown",
+     "documented": "no",
+     "current": "unset",
+     "practical_value": "none",
+     "reason": "Deprecated and unread.",
+     "effect": "Deprecated. Nothing reads it. Gitignored-file access is now governed by permission grants.",
+     "evidence": "server code.",
+     "confidence": "code"
+    },
+    "allowCascadeAccessGitignoreFiles": {
+     "type": "bool (proto3 optional)",
+     "values": "true, false",
+     "default": "unset",
+     "applies_to": "unknown",
+     "documented": "no",
+     "current": "unset",
+     "practical_value": "none",
+     "reason": "Deprecated and unread.",
+     "effect": "Deprecated. Nothing reads it.",
+     "evidence": "server code.",
+     "confidence": "code"
+    },
+    "allowedCommands": {
+     "type": "repeated string",
+     "values": "command prefixes",
+     "default": "empty",
+     "applies_to": "unknown",
+     "documented": "no",
+     "current": "unset",
+     "practical_value": "none",
+     "reason": "Deprecated and unread; use globalPermissionGrants.allow.",
+     "effect": "Deprecated. Old terminal allowlist. Nothing reads it; command(...) allow rules in globalPermissionGrants replaced it.",
+     "evidence": "server code.",
+     "confidence": "code"
+    },
+    "artifactReviewMode": {
+     "type": "enum ArtifactReviewMode",
+     "values": "ARTIFACT_REVIEW_MODE_UNSPECIFIED, ARTIFACT_REVIEW_MODE_ALWAYS, ARTIFACT_REVIEW_MODE_TURBO, ARTIFACT_REVIEW_MODE_AUTO",
+     "default": "unset",
+     "applies_to": "unknown",
+     "documented": "no (docs describe a Plan Review Policy setting in Settings > General, but not this key)",
+     "current": "unset",
+     "practical_value": "none",
+     "reason": "Unread in app 2.36.0; differs from the docs, which still describe the setting.",
+     "effect": "No reader in this build: the UI never touches it and has no Plan Review Policy label, and the server never reads it. The CLI's equivalent is artifactReviewPolicy in settings.json.",
+     "evidence": "interface code; docs.",
+     "confidence": "code"
+    },
+    "deniedCommands": {
+     "type": "repeated string",
+     "values": "command prefixes",
+     "default": "empty",
+     "applies_to": "unknown",
+     "documented": "no",
+     "current": "unset",
+     "practical_value": "none",
+     "reason": "Deprecated and unread.",
+     "effect": "Deprecated. Old terminal denylist. Nothing reads it; use globalPermissionGrants.deny.",
+     "evidence": "server code.",
+     "confidence": "code"
+    },
+    "disableEagerCloning": {
+     "type": "bool (proto3 optional)",
+     "values": "true, false",
+     "default": "unset",
+     "applies_to": "unknown",
+     "documented": "no",
+     "current": "unset",
+     "practical_value": "none",
+     "reason": "Internal and unread.",
+     "effect": "Belongs to the Google-internal workspace cloning settings (with maxClonedWorkspaces). No reader found in this build.",
+     "evidence": "server code.",
+     "confidence": "code"
+    },
+    "enableBusinessLogin": {
+     "type": "bool (proto3 optional)",
+     "values": "true, false",
+     "default": "unset",
+     "applies_to": "unknown",
+     "documented": "no",
+     "current": "unset",
+     "practical_value": "none",
+     "reason": "Unread; business sign-in is not wanted here anyway.",
+     "effect": "No reader found. The app's business sign-in option comes from server-sent login options, not from this key.",
+     "evidence": "server code; interface code.",
+     "confidence": "code"
+    },
+    "enablePersonalCustomizations": {
+     "type": "bool (proto3 optional)",
+     "values": "true, false",
+     "default": "unset",
+     "applies_to": "unknown",
+     "documented": "no",
+     "current": "unset",
+     "practical_value": "none",
+     "reason": "Deprecated and unread.",
+     "effect": "Deprecated. Nothing reads it.",
+     "evidence": "server code.",
+     "confidence": "code"
+    },
+    "googleConfig": {
+     "type": "message GoogleSpecificConfig",
+     "values": "{magicWorkspaceVcs, magicWorkspaceCogConfig, syncJjWorkspaceToHead}",
+     "default": "Created empty at load with syncJjWorkspaceToHead=true",
+     "applies_to": "app",
+     "documented": "no",
+     "current": "unset (seeded in memory)",
+     "practical_value": "none",
+     "reason": "Google-internal only.",
+     "effect": "Settings for Google-internal workspaces (Piper, Fig, jj, CitC/Cog). The UI shows them only when the Google settings tab and workspace-creation flags are on.",
+     "evidence": "server code; interface code; CLI code.",
+     "confidence": "code",
+     "keys": {
+      "magicWorkspaceCogConfig": {
+       "type": "message CogWorkspaceConfig",
+       "values": "{repoName, branchName}",
+       "default": "unset",
+       "applies_to": "app",
+       "documented": "no",
+       "current": "unset",
+       "practical_value": "none",
+       "reason": "Google-internal only.",
+       "effect": "Cog repository and branch for Google-internal magic workspaces.",
+       "evidence": "interface code.",
+       "confidence": "code",
+       "keys": {
+        "branchName": {
+         "type": "string",
+         "values": "branch name",
+         "default": "empty",
+         "applies_to": "app",
+         "documented": "no",
+         "current": "unset",
+         "practical_value": "none",
+         "reason": "Google-internal only.",
+         "effect": "Cog branch for magic workspaces.",
+         "evidence": "interface code.",
+         "confidence": "code"
+        },
+        "repoName": {
+         "type": "string",
+         "values": "repo name",
+         "default": "empty",
+         "applies_to": "app",
+         "documented": "no",
+         "current": "unset",
+         "practical_value": "none",
+         "reason": "Google-internal only.",
+         "effect": "Cog repository for magic workspaces.",
+         "evidence": "interface code.",
+         "confidence": "code"
+        }
+       }
+      },
+      "magicWorkspaceVcs": {
+       "type": "enum VcsType",
+       "values": "VCS_TYPE_UNSPECIFIED, _PIPER, _FIG, _JJ, _GIT, _GOB_REPO, _GOB_COG",
+       "default": "unset (UI falls back to its saved Google default, else FIG)",
+       "applies_to": "app",
+       "documented": "no",
+       "current": "unset",
+       "practical_value": "none",
+       "reason": "Google-internal only.",
+       "effect": "Version control used for Google-internal magic workspaces.",
+       "evidence": "server code; interface code; CLI code.",
+       "confidence": "code"
+      },
+      "syncJjWorkspaceToHead": {
+       "type": "bool",
+       "values": "true, false",
+       "default": "true",
+       "applies_to": "app",
+       "documented": "no",
+       "current": "unset (seeded true)",
+       "practical_value": "none",
+       "reason": "Google-internal only.",
+       "effect": "Keeps a jj workspace synced to head (Google-internal).",
+       "evidence": "server code; interface code.",
+       "confidence": "code"
+      }
+     }
+    },
+    "maxClonedWorkspaces": {
+     "type": "int32 (proto3 optional)",
+     "default": "unset; limit chosen elsewhere",
+     "applies_to": "unknown",
+     "documented": "no",
+     "current": "unset",
+     "practical_value": "none",
+     "reason": "Dead field: nothing in the server, the CLI or the interface reads it.",
+     "effect": "Cap on the number of cloned workspaces the app keeps (workspace clones used for parallel or best-of-N runs, next to disableEagerCloning and maxClonesPerWorkspace). No dedicated reader was found.",
+     "evidence": "server code.",
+     "confidence": "code"
+    },
+    "maxClonesPerWorkspace": {
+     "type": "int32 (proto3 optional)",
+     "default": "unset",
+     "applies_to": "unknown",
+     "documented": "no",
+     "current": "unset",
+     "practical_value": "none",
+     "reason": "Dead field: nothing in the server, the CLI or the interface reads it.",
+     "effect": "Cap on clones per source workspace, a companion of maxClonedWorkspaces. No dedicated reader was found.",
+     "evidence": "server code.",
+     "confidence": "code"
+    },
+    "sandboxAllowNetwork": {
+     "type": "bool (proto3 optional)",
+     "values": "true, false",
+     "default": "unset",
+     "applies_to": "unknown",
+     "documented": "no",
+     "current": "unset",
+     "practical_value": "none",
+     "reason": "Dead field: nothing in the server, the CLI or the interface reads it.",
+     "effect": "Old toggle for network access from the terminal sandbox. Not in the UI; network access is now governed by read_url permission grants and the sandbox proxy.",
+     "evidence": "server code.",
+     "confidence": "code"
+    },
+    "secureModeEnabled": {
+     "type": "bool (proto3 optional), deprecated",
+     "values": "true, false",
+     "default": "unset",
+     "applies_to": "unknown",
+     "documented": "no",
+     "current": "unset",
+     "practical_value": "none",
+     "reason": "Deprecated field with no live reader found.",
+     "effect": "Old secure-mode switch, deprecated; replaced by permission presets and admin controls. No reader in the UI.",
+     "evidence": "code.",
+     "confidence": "code"
+    }
+   }
+  }
+ }
+}

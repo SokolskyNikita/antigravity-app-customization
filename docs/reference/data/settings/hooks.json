@@ -1,0 +1,195 @@
+{
+ "path": "~/.gemini/config/hooks.json",
+ "about": "Hooks, app and CLI; <repo>/.agents/hooks.json per project.",
+ "notes": [
+  "hooks.json accepts \"type\": \"prompt\" hooks (prompt plus model: inherit, flash, pro or flash_lite) that ask a model for the decision; the docs say only command hooks exist. They are rejected for PostToolUse, and they run only with the flag enable-generative-hooks on (developer mode); otherwise every tool call they match fails. A PostToolUse hook cannot rewrite the result: its overwrite_result field is parsed and then discarded (checked live).",
+  "A hooks.json matcher is anchored (\\A(?:...)\\z): it must match the whole tool name."
+ ],
+ "keys": {
+  "<name>": {
+   "type": "object (named hook)",
+   "applies_to": "both",
+   "documented": "hooks.md (bundled and live)",
+   "current": "\"agy-guard\"",
+   "practical_value": "high",
+   "reason": "agy-guard lives here; it is the main lever for shrinking or blocking tool calls.",
+   "effect": "A named group of handlers per event. Named hooks from global, workspace and plugin files are merged and run in sequence.",
+   "evidence": "server code.",
+   "confidence": "code",
+   "keys": {
+    "<event>": {
+     "items": {
+      "keys": {
+       "hooks": {
+        "items": {
+         "keys": {
+          "command": {
+           "type": "string (shell command)",
+           "default": "Required for command handlers",
+           "applies_to": "both",
+           "documented": "hooks.md",
+           "current": "\"python3 ./hooks/agy_guard.py\"",
+           "practical_value": "high",
+           "reason": "The guard script itself.",
+           "effect": "Run via sh -c in the folder holding hooks.json; ~ is expanded; gets JSON on stdin, must print JSON. Env includes ANTIGRAVITY_CONVERSATION_ID, and PLUGIN_ROOT/PLUGIN_DATA for plugin hooks.",
+           "evidence": "server code; cwd is the hooks.json folder (reference/HARNESS.md, \"What hooks can and cannot do\").",
+           "confidence": "code"
+          },
+          "model": {
+           "type": "string enum",
+           "values": "inherit | flash | pro | flash_lite",
+           "default": "Unset: plan model (inherit)",
+           "applies_to": "both",
+           "documented": "no",
+           "current": "unset",
+           "practical_value": "none",
+           "reason": "Prompt hooks are refused at run time (see type).",
+           "effect": "Model tier for a prompt handler. Not allowed on command handlers.",
+           "evidence": "code.",
+           "confidence": "live"
+          },
+          "prompt": {
+           "type": "string",
+           "default": "Required for prompt handlers",
+           "applies_to": "both",
+           "documented": "no",
+           "current": "unset",
+           "practical_value": "none",
+           "reason": "Prompt hooks are refused at run time (see type).",
+           "effect": "Instruction text for a prompt handler; the model sees the conversation history and must call finish with the decision.",
+           "evidence": "code.",
+           "confidence": "live"
+          },
+          "timeout": {
+           "type": "int (seconds)",
+           "default": "30",
+           "applies_to": "both",
+           "documented": "hooks.md",
+           "current": "5",
+           "practical_value": "mid",
+           "reason": "Already set to 5 s so a hung agy-guard cannot stall turns; it is a real safeguard, but there is rarely a reason to change it.",
+           "effect": "Kill time for the handler; also the limit for prompt handlers (\"prompt hook timed out after %ds\").",
+           "evidence": "server code; docs.",
+           "confidence": "code"
+          },
+          "type": {
+           "type": "string enum",
+           "values": "command | prompt",
+           "default": "command",
+           "applies_to": "both",
+           "documented": "hooks.md (only \"command\"; says it is the only supported type)",
+           "current": "agy-guard: \"command\" on all handlers",
+           "practical_value": "none",
+           "reason": "\"prompt\" is refused at run time in CLI 1.5.18 and the matched tool call then fails, so only \"command\" is usable.",
+           "effect": " Live in CLI 1.5.18: a PreToolUse prompt hook made every matching run_command fail with 'JSON hook \"jsonhook__<name>_PreToolUse_0_0\" failed: prompt hooks are not currently supported'; the command did not run (not fail-open).",
+           "evidence": "server code.",
+           "confidence": "live"
+          }
+         }
+        }
+       }
+      }
+     }
+    },
+    "<toolEvent>": {
+     "items": {
+      "keys": {
+       "matcher": {
+        "type": "string (RE2 regex)",
+        "values": "e.g. \"run_command\", \"a|b\", \"browser_.*\", \"\" or \"*\" for all",
+        "default": "Docs: \"\" or \"*\" matches all",
+        "applies_to": "both",
+        "documented": "hooks.md",
+        "current": "PreToolUse: \"read_file|view_file|search_web|run_command\"; PostToolUse: \"call_mcp_tool|read_resource\"",
+        "practical_value": "high",
+        "reason": "Decides which calls pay the hook cost; anchoring means \"run_command\" will not match \"run_command_x\".",
+        "effect": "Regex on the tool name, anchored to the whole name (wrapped as \\A(?:...)\\z). Ignored for flat events.",
+        "evidence": "server code.",
+        "confidence": "code"
+       }
+      }
+     }
+    },
+    "enabled": {
+     "type": "bool",
+     "values": "true | false",
+     "default": "true",
+     "applies_to": "both",
+     "documented": "hooks.md",
+     "current": "unset (agy-guard enabled)",
+     "practical_value": "mid",
+     "reason": "A handy off switch for agy-guard while debugging, but only needed now and then.",
+     "effect": "false turns off every handler of that named hook.",
+     "evidence": "server code; docs.",
+     "confidence": "code"
+    },
+    "PostInvocation": {
+     "type": "array of handlers (flat)",
+     "applies_to": "both",
+     "documented": "hooks.md",
+     "current": "unset",
+     "practical_value": "mid",
+     "reason": "Can audit model output or force continue or terminate, which is real but situational for this user.",
+     "effect": "Runs after each model call with its output and thinking; may inject steps or force_continue/terminate.",
+     "evidence": "server code.",
+     "confidence": "code"
+    },
+    "PostToolUse": {
+     "type": "array of {matcher, hooks[]}",
+     "applies_to": "both",
+     "documented": "hooks.md",
+     "current": "agy-guard: 1 group",
+     "practical_value": "high",
+     "reason": "agy-guard uses this event for MCP results, so it is part of how this user's agent works now and something they keep tuning.",
+     "effect": "Runs after matching tool calls with the call, step index and error. Prompt-type handlers are rejected here.",
+     "evidence": "server code.",
+     "confidence": "code"
+    },
+    "PreInvocation": {
+     "type": "array of handlers (flat)",
+     "applies_to": "both",
+     "documented": "hooks.md",
+     "current": "agy-guard: 1 handler",
+     "practical_value": "high",
+     "reason": "agy-guard uses it to add notices; it is the hook that can add text right before every model call (PostInvocation can inject too, but only after the call).",
+     "effect": "Runs before each model call; may inject system, user or error messages, or terminate.",
+     "evidence": "server code.",
+     "confidence": "code"
+    },
+    "PreToolUse": {
+     "type": "array of {matcher, hooks[]}",
+     "applies_to": "both",
+     "documented": "hooks.md",
+     "current": "agy-guard: 1 group",
+     "practical_value": "high",
+     "reason": "Main mechanism of agy-guard: narrows large read_file/view_file calls, blocks search_web and asks before run_command with BypassSandbox.",
+     "effect": "Runs before matching tool calls; returns a required decision (allow, auto_approve, deny, ask, force_ask, deny_unless_prior_grant) and may add a reason, permissionOverrides, or overwrite (shallow merge into the arguments; a notice naming the changed keys is prepended to the result). An empty answer is treated as a denial.",
+     "evidence": "server code.",
+     "confidence": "code"
+    },
+    "SessionStart": {
+     "type": "array of handlers (flat)",
+     "applies_to": "both",
+     "documented": "hooks.md",
+     "current": "unset",
+     "practical_value": "mid",
+     "reason": "Could inject standing context at conversation start, but the global rules already cover that.",
+     "effect": "Runs once at the start of a conversation; may inject steps.",
+     "evidence": "server code.",
+     "confidence": "code"
+    },
+    "Stop": {
+     "type": "array of handlers (flat)",
+     "applies_to": "both",
+     "documented": "hooks.md",
+     "current": "unset",
+     "practical_value": "mid",
+     "reason": "Could keep an agent going until a check passes, which is useful in some cases but easy to loop.",
+     "effect": "Runs when the loop ends; decision \"continue\" re-enters the loop.",
+     "evidence": "server code.",
+     "confidence": "code"
+    }
+   }
+  }
+ }
+}

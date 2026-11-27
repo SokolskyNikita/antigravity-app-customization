@@ -1,0 +1,126 @@
+{
+ "path": "~/.gemini/config/skills.json",
+ "about": "Extra skill folders; same manifest format as plugins.json.",
+ "notes": [
+  "skills.json, plugins.json, rules.json, workflows.json and sidecars.json share one manifest format: {exclude, inherits[], entries[]{path, include_only, exclude}}. In the CLI exclude hides built-in skills too (checked live), so a skills.json can replace the shadow-skill stubs."
+ ],
+ "keys": {
+  "entries": {
+   "type": "array of path entries",
+   "default": "[] (only the standard folders are scanned)",
+   "applies_to": "both",
+   "documented": "json_configs.md; customization-discovery.md",
+   "current": "unset",
+   "practical_value": "none",
+   "reason": "Skills here live in the standard ~/.gemini/config folders, so there is no need to point at extra skill folders.",
+   "effect": "Extra folders (scanned one level deep) or single items to load as skills, added to the standard folders.",
+   "evidence": "server code.",
+   "confidence": "code",
+   "items": {
+    "keys": {
+     "exclude": {
+      "type": "string[] (patterns)",
+      "default": "Unset",
+      "applies_to": "both",
+      "documented": "json_configs.md",
+      "current": "unset",
+      "practical_value": "none",
+      "reason": "It only filters extra entries, and those are not used on this setup.",
+      "effect": "Skips matching items from that path.",
+      "evidence": "code.",
+      "confidence": "code"
+     },
+     "include_only": {
+      "type": "string[] (names or relative paths)",
+      "default": "Unset: all items",
+      "applies_to": "both",
+      "documented": "json_configs.md",
+      "current": "unset",
+      "practical_value": "none",
+      "reason": "It only filters extra entries, and those are not used on this setup.",
+      "effect": "Loads only matching items from that path; can name nested items such as dir/sub.",
+      "evidence": "code.",
+      "confidence": "code"
+     },
+     "path": {
+      "type": "string (path)",
+      "values": "absolute, ~/..., or relative",
+      "default": "Required",
+      "applies_to": "both",
+      "documented": "json_configs.md",
+      "current": "unset",
+      "practical_value": "none",
+      "reason": "It only matters for extra entries, and those are not used on this setup.",
+      "effect": "Folder or item to load. Relative paths: project manifest from the folder holding .agents/ (falls back to repo root); personal manifest from ~/.gemini/config/.",
+      "evidence": "code; docs.",
+      "confidence": "code"
+     }
+    }
+   }
+  },
+  "exclude": {
+   "type": "string[] (patterns)",
+   "default": "Unset",
+   "applies_to": "both",
+   "documented": "customization-discovery.md (\"Antigravity skips matching items in every location, including your personal folder\"; in the CLI, skills in ~/.gemini/antigravity-cli/skills/ and ~/.gemini/skills/ are not hidden by exclude; no wildcards)",
+   "current": "unset",
+   "practical_value": "high",
+   "reason": "Hides built-in and ~/.agents skills by name in the app and the CLI; one file can replace the eight shadow-skill stubs and also reach automation, generative_ui and plugin.",
+   "effect": "List of patterns, no wildcards. Without \"/\" a pattern is compared case-insensitively with the skill folder name; with \"/\" it is compared exactly with the path relative to the scanned folder. Live in the CLI: {\"exclude\":[\"swarm_pane\",\"distill\"]} hid the built-in swarm_pane and ~/.agents/skills/distill, from either file, saving about 80 tokens per skill. Also read from skills.txt. Live in the app too: a ~/.gemini/config/skills.json listing the eight stub names plus automation and distill gave the stubbed skill list minus those two (run K5, experiments/LOG.md). Per the docs it does not hide CLI skills in ~/.gemini/antigravity-cli/skills/ or ~/.gemini/skills/.",
+   "evidence": "server code; CLI code; live CLI runs 2026-11-27 (runs K2 and K3, experiments/LOG.md).",
+   "confidence": "live"
+  },
+  "inherits": {
+   "type": "array of path entries",
+   "default": "[]",
+   "applies_to": "both",
+   "documented": "json_configs.md",
+   "current": "unset",
+   "practical_value": "none",
+   "reason": "It is for sharing skill manifests across repos, which a single-user, one-Mac setup has no use for.",
+   "effect": "Other manifests of the same kind to merge, in order.",
+   "evidence": "code.",
+   "confidence": "code",
+   "items": {
+    "keys": {
+     "exclude": {
+      "type": "string[]",
+      "default": "Unset",
+      "applies_to": "both",
+      "documented": "json_configs.md",
+      "current": "unset",
+      "practical_value": "none",
+      "reason": "Filters an inherited manifest, which only matters when sharing skill manifests across repos, and one user on one Mac has no such manifest.",
+      "effect": "Drops matching items from the inherited manifest.",
+      "evidence": "code.",
+      "confidence": "code"
+     },
+     "include_only": {
+      "type": "string[]",
+      "default": "Unset",
+      "applies_to": "both",
+      "documented": "json_configs.md",
+      "current": "unset",
+      "practical_value": "none",
+      "reason": "Filters an inherited manifest, which only matters when sharing skill manifests across repos, and one user on one Mac has no such manifest.",
+      "effect": "Keeps only matching items from the inherited manifest.",
+      "evidence": "code.",
+      "confidence": "code"
+     },
+     "path": {
+      "type": "string (path to a manifest)",
+      "default": "Required",
+      "applies_to": "both",
+      "documented": "json_configs.md",
+      "current": "unset",
+      "practical_value": "none",
+      "reason": "Names an inherited manifest, which only matters when sharing skill manifests across repos, and one user on one Mac has no such manifest.",
+      "effect": "Manifest file to include; use absolute paths in a personal manifest.",
+      "evidence": "code.",
+      "confidence": "code"
+     }
+    }
+   }
+  }
+ }
+}

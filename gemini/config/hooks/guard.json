@@ -1,0 +1,12 @@
+{
+  "read_cap": true,
+  "mcp_notice": true,
+  "block_search_web": true,
+  "ask_on_sandbox_bypass": true,
+  "sandbox_bypass_decision": "ask",
+  "threshold_chars": 20000,
+  "preview_chars": 2000,
+  "mcp_spill_bytes": 10240,
+  "state_dir": "/tmp/agy-guard",
+  "log": true
+}

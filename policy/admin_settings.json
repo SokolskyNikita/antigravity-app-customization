@@ -1,0 +1,7 @@
+{
+  "featureControls": {
+    "multiagentControls": {
+      "teamworkPreviewCommandDisabled": true
+    }
+  }
+}
