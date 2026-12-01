@@ -9,7 +9,7 @@ The main piece is **agy-guard**, a set of hooks:
 - **Read cap**: a `read_file` call over 20,000 characters is narrowed to a 2,000-character preview, and the model is told where the full file is.
 - **MCP notice**: when the harness saves a large MCP result to disk and shows the model only a path, the model also gets a preview of the file.
 - **Search block**: `search_web` is denied, with a pointer to the search-scrape MCP and `gh`.
-- **Bypass ask**: a command that asks to run outside the terminal sandbox asks you first.
+- **Bypass ask** (off by default): a command that asks to run outside the terminal sandbox asks you first. Turn on with `ask_on_sandbox_bypass` in `guard.json`.
 
 Every hook fails open: if anything goes wrong, the tool call runs as the model asked.
 
